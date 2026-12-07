@@ -5,6 +5,7 @@ import type { AppState, ServerStats, ShellInfo, SourceKey, SpeedTest } from '../
 import { api, cachedServer, cacheServer, localGet, localSet } from '../api';
 import { useActiveTabInView } from '../hooks/useActiveTabInView';
 import { ago, fmtBytes, hm, niceMax } from '../util';
+import { ChartHover } from './ChartHover';
 import { ClaudeUsagePanel } from './ClaudeUsage';
 import { ContainerRow, LogsDrawer, markOf, type PollMark } from './Containers';
 import { authorizeLine, Copyable } from './Copyable';
@@ -474,6 +475,12 @@ const fmtRate = (bps: number) => {
   return `${r.v >= 100 ? Math.round(r.v) : r.v.toFixed(1)} ${r.unit}`;
 };
 
+/** A time to the second, for a reading every few seconds. */
+const hms = (d: Date) => `${hm(d)}:${String(d.getSeconds()).padStart(2, '0')}`;
+
+/** Mbps or ms as the speed figures show them: whole numbers from 100. */
+const fig = (v: number) => String(v >= 100 ? Math.round(v) : v);
+
 /**
  * Counts the readings that moved the window on: one more each time a new reading arrives and the oldest drops off the
  * other end, so the strip chart can step its paper on by one (not while it's first filling, or when the interface changes).
@@ -541,6 +548,23 @@ function NetworkPanel({ s, onIface }: { s: ServerStats; onIface: (v: string) => 
             </svg>
             {/* The pen, writing the latest reading at the paper's edge. */}
             <span className="net-pen" aria-hidden="true" style={{ top: `${100 - (last.rxBps / unit / top) * 100}%` }} />
+            <ChartHover
+              n={pts.length}
+              style={{ left: 34 }}
+              at={(i) => i / (pts.length - 1)}
+              dots={(i) => [
+                { y: 1 - pts[i].txBps / unit / top, color: 'var(--t3)' },
+                { y: 1 - pts[i].rxBps / unit / top, color: 'var(--ac)' },
+              ]}
+              readout={(i) => ({
+                title: i === pts.length - 1 ? `${hms(new Date(pts[i].at))}, latest` : hms(new Date(pts[i].at)),
+                rows: [
+                  { mark: 'line', label: 'Down', value: fmtRate(pts[i].rxBps) },
+                  { mark: 'dash', label: 'Up', value: fmtRate(pts[i].txBps) },
+                ],
+              })}
+              label="Network traffic"
+            />
           </div>
           <div className="split meta" style={{ paddingLeft: 34 }}>
             <span>5 min ago</span>
@@ -714,8 +738,29 @@ function SpeedPanel({ speed, plan, every, now, lastError, onTest, onOpenSettings
             {/* Where the new result landed: Mission sends a ring out from it as the figures sweep up. */}
             {fresh && latest && Date.parse(latest.at) >= start && <span className="sc-new" aria-hidden="true" style={{ left: `${(x(latest) / 560) * 100}%`, top: `${y(latest.downMbps)}%` }} />}
             {slow.map((t) => (
-              <span key={t.at} className="sc-slow" title={`${hm(new Date(t.at))} · ${t.downMbps} Mbps`} style={{ left: `${(x(t) / 560) * 100}%`, top: `${y(t.downMbps)}%` }} />
+              <span key={t.at} className="sc-slow" style={{ left: `${(x(t) / 560) * 100}%`, top: `${y(t.downMbps)}%` }} />
             ))}
+            <ChartHover
+              n={tests.length}
+              at={(i) => x(tests[i]) / 560}
+              dots={(i) => [
+                { y: y(tests[i].upMbps) / 100, color: 'var(--t2)' },
+                { y: y(tests[i].downMbps) / 100, color: slow.includes(tests[i]) ? 'var(--wn)' : 'var(--ac)' },
+              ]}
+              readout={(i) => {
+                const t = tests[i];
+                const d = new Date(t.at);
+                return {
+                  title: `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}, ${hm(d)}`,
+                  rows: [
+                    { mark: 'line', label: 'Down', value: `${fig(t.downMbps)} Mbps`, note: slow.includes(t) ? 'slow' : undefined, warn: slow.includes(t) },
+                    { mark: 'dash', color: 'var(--t2)', label: 'Up', value: `${fig(t.upMbps)} Mbps` },
+                    { label: 'Ping', value: `${fig(t.pingMs)} ms`, note: `jitter ${fig(t.jitterMs)} ms` },
+                  ],
+                };
+              }}
+              label="Internet speed"
+            />
           </div>
           <div className="sc-x" style={{ gridTemplateColumns: `repeat(${ticks.length}, minmax(0, 1fr))` }}>
             {ticks.map((t, i) => (

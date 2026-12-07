@@ -3,7 +3,7 @@
 // Nothing here asks NAC anything: pages come from test/fixtures/nac.
 import fs from 'node:fs';
 import path from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { config } from '../server/src/config';
 import { addPlace, editPlaces, fixtureFetcher, lookupPlace, NacError, nacPlaces, nacStatus, requestNacCheck, runCheck, snapshotFile, writeSnapshot, type Fetcher } from '../server/src/nac';
 import { store } from '../server/src/store';
@@ -107,6 +107,10 @@ describe('looking a location up and adding it', () => {
   });
 
   it('only adds a location that was looked up, once, up to the most', async () => {
+    // On the fixtures' day: their dates are read against it, and a lookup counts only for a while.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    onTestFinished(() => void vi.useRealTimers());
     const id = 'd0000000-0000-4000-8000-0000000000a1';
     expect(() => addPlace({ id, name: 'Bugis' })).toThrow(/Look the location up/);
     await lookupPlace(id, { fetcher: pageOf(read('changi-village.html')) });

@@ -1569,11 +1569,12 @@ i.file-pinned { color: var(--ac); }
 .tr-spark-none { font-size: 11px; text-align: center; }
 .tr-spark.wide { width: 100%; height: 70px; }
 .tr-spark { width: 96px; height: 28px; display: block; overflow: visible; }
+.tr-spark-box { position: relative; display: block; }
 .tr-lv { display: flex; flex-direction: column; align-items: flex-end; font-size: 15px; font-weight: 600; }
 .tr-ld { font-size: 11.5px; font-weight: 600; color: var(--t3); }
 .tr-ld.up { color: var(--acd); }
 [data-layout='narrow'] .tr-lift { grid-template-columns: minmax(0, 1fr) 84px; }
-[data-layout='narrow'] .tr-spark { display: none; }
+[data-layout='narrow'] :is(.tr-spark, .tr-spark-box):not(.wide) { display: none; }
 
 .tr-ses { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 10px 6px; margin: 0 -6px; width: calc(100% + 12px); border: none; border-radius: var(--r); background: transparent; color: var(--tx); font: inherit; text-align: left; cursor: pointer; }
 .tr-ses:hover { background: var(--hv); }
@@ -2222,11 +2223,16 @@ button.m-stat { cursor: default; }
 .bal-today span { position: absolute; top: -14px; left: 4px; font-size: 11px; font-weight: 600; color: var(--acd); }
 /* Mission's vehicle at today (mission.css, MONEY › OVERVIEW). */
 .bal-craft { display: none; }
-.bal-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--t3); opacity: 0.5; pointer-events: none; }
-.bal-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--sf); pointer-events: none; }
 .bal-label { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
 .chart-tip { position: absolute; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 2px; padding: 8px 11px; font-size: 13px; white-space: nowrap; pointer-events: none; }
 .chart-tip .legend-line { margin-right: 2px; }
+/* Hovering along a chart's lines (ChartHover.tsx): a line down at the point, a dot on each line, the readout beside it. */
+.chart-hover { position: absolute; inset: 0; z-index: 2; border-radius: var(--r-s); }
+.chart-hover.touch { touch-action: pan-y; }
+.chart-hover:focus-visible { outline: 2px solid var(--ac); outline-offset: 3px; }
+.chart-cross { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--t3); opacity: 0.55; pointer-events: none; }
+.chart-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--sf); pointer-events: none; }
+.chart-tip.chart-read { position: fixed; z-index: 65; max-width: calc(100vw - 16px); }
 .io-plot { display: flex; align-items: stretch; }
 .io-col { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-radius: var(--r); outline-offset: -2px; }
 .io-col.on { background: var(--hv); }
