@@ -8,6 +8,7 @@ import {
 import type { AppState, ExerciseMuscles, Training, Workout, WorkoutSet } from '../../../shared/types';
 import { localGet, localSet } from '../api';
 import { ago, fmtDay, hm, niceMax } from '../util';
+import { ChartHover, plotBox, type Readout as PointReadout } from './ChartHover';
 import { copyText, menuProps } from './ContextMenu';
 import { landedDay, periodStep } from '../motion';
 import { Glide, Glyphs, Readout, usePeriodScan, useSettled, useUnseen } from './Motion';
@@ -466,16 +467,25 @@ const MEASURE_NAMES: Record<LiftMeasure, string> = { e1rm: 'Est. 1-rep max', rep
 /**
  * A lift's recent sessions as a line. `fresh` (a new best since it was last seen): Mission draws the line on from the
  * session before to the new high, which pulses once (mission.css, TRAINING). The line and its fill are in one group so
- * they can be drawn on together; `--from` is how far across the session before is.
+ * they can be drawn on together; `--from` is how far across the session before is. With `read`, hovering along it shows
+ * each session's figure (`inRow`: only for a mouse, as a tap there opens the lift).
  */
-function Spark({ values, w = 96, h = 28, wide, fresh }: { values: number[]; w?: number; h?: number; wide?: boolean; fresh?: boolean }) {
+function Spark({ values, w = 96, h = 28, wide, fresh, read, inRow }: {
+  values: number[];
+  w?: number;
+  h?: number;
+  wide?: boolean;
+  fresh?: boolean;
+  read?: (i: number) => PointReadout;
+  inRow?: boolean;
+}) {
   const lo = Math.min(...values);
   const span = Math.max(...values) - lo || 1;
   const xy = values.map((v, i) => [values.length > 1 ? (i / (values.length - 1)) * w : w / 2, h - 3 - ((v - lo) / span) * (h - 6)]);
   const line = xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
   const [lx, ly] = xy[xy.length - 1];
   const from = values.length > 1 ? (values.length - 2) / (values.length - 1) : 0;
-  return (
+  const svg = (
     <svg
       className={wide ? 'tr-spark wide' : 'tr-spark'}
       viewBox={`0 0 ${w} ${h}`}
@@ -490,6 +500,23 @@ function Spark({ values, w = 96, h = 28, wide, fresh }: { values: number[]; w?: 
       {fresh && <circle className="tr-spark-pulse" cx={lx} cy={ly} r="2.6" fill="none" stroke="var(--ac)" strokeWidth="1.2" />}
       <circle className="tr-spark-high" cx={lx} cy={ly} r="2.6" fill="var(--acd)" />
     </svg>
+  );
+  if (!read) return svg;
+  return (
+    <span className={'tr-spark-box' + (wide ? ' wide' : '')}>
+      {svg}
+      <ChartHover
+        n={values.length}
+        // Where the line is drawn: the whole box, or (when the box is wider than its shape) centred in it.
+        style={{ left: '50%', top: '50%', right: 'auto', bottom: 'auto', width: `min(100%, ${w}px)`, aspectRatio: `${w} / ${h}`, maxHeight: '100%', transform: 'translate(-50%, -50%)' }}
+        at={(i) => xy[i][0] / w}
+        dots={(i) => [{ y: xy[i][1] / h, color: 'var(--ac)' }]}
+        readout={read}
+        label="Sessions"
+        keys={!inRow}
+        touch={!inRow}
+      />
+    </span>
   );
 }
 
@@ -526,7 +553,14 @@ function Lifts({ workouts, today, muscles, pinned, onOpen }: { workouts: Workout
                   </div>
                   <div className="meta">{[l.top && `Last top set ${fmtSet(l.top)}`, `${l.sessions} session${l.sessions === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</div>
                 </div>
-                {l.points.length > 1 ? <Spark values={l.points.map((p) => p.value)} fresh={isNew} /> : <span className="meta tr-spark-none">{l.points.length ? '' : 'Not in 12 weeks'}</span>}
+                {l.points.length > 1 ? (
+                  <Spark
+                    values={l.points.map((p) => p.value)}
+                    fresh={isNew}
+                    inRow
+                    read={(i) => ({ title: fmtDay(new Date(l.points[i].at)), rows: [{ value: liftValue(l.measure, l.points[i].value) }] })}
+                  />
+                ) : <span className="meta tr-spark-none">{l.points.length ? '' : 'Not in 12 weeks'}</span>}
                 <div className="tr-lv" title={MEASURE_NAMES[l.measure]}>
                   <span className="tnum">{l.latest !== null ? liftValue(l.measure, l.latest) : '–'}</span>
                   {l.points.length > 1 && (
@@ -904,8 +938,10 @@ function WeightChart({ points, from, to, landing }: { points: WeightPoint[]; fro
   // From just above the chart for a new day, from where it was for one changed.
   const drop = land ? (land.was !== null ? y(land.was) : T - 6) - y(landKg) : 0;
 
+  const inBox = (v: number) => (y(v) - T) / (H - T - B);
+
   return (
-    <div ref={ref}>
+    <div ref={ref} style={{ position: 'relative' }}>
     <svg className="tr-wt-chart" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Body weight from ${points[0].kg} to ${last.kg} kg`}>
       {ticks.map((t) => (
         <g key={t}>
@@ -955,6 +991,23 @@ function WeightChart({ points, from, to, landing }: { points: WeightPoint[]; fro
       )}
       <circle key={runOn ? `end:${land!.n}` : 'end'} className="tr-wt-end" data-land={runOn ? '' : undefined} cx={x(last.date)} cy={y(last.avg)} r="3.4" fill="var(--acd)" />
     </svg>
+    <ChartHover
+      n={points.length}
+      style={plotBox(W, H, { L, R, T, B })}
+      at={(i) => (x(points[i].date) - L) / Math.max(1, W - L - R)}
+      dots={(i) => [
+        { y: inBox(points[i].kg), color: 'var(--t3)' },
+        { y: inBox(points[i].avg), color: 'var(--ac)' },
+      ]}
+      readout={(i) => ({
+        title: points[i].date === to ? 'Today' : fmtDay(parseYmd(points[i].date)),
+        rows: [
+          { label: 'Weighed', value: `${fmtKg(points[i].kg)} kg` },
+          { mark: 'line', label: '7-day average', value: avgKg(points[i].avg) },
+        ],
+      })}
+      label="Body weight"
+    />
     </div>
   );
 }
@@ -965,7 +1018,8 @@ function WeightChart({ points, from, to, landing }: { points: WeightPoint[]; fro
 export function ExerciseDrawer({ title, data, pinned, onPin }: { title: string; data: AppState; pinned: boolean; onPin: () => void }) {
   const h = useMemo(() => exerciseHistory(data.training.workouts, title), [data.training.workouts, title]);
   const m = musclesOf(title, data.exerciseMuscles);
-  const values = [...h.sessions].reverse().flatMap((s) => (s.best === null ? [] : [s.best]));
+  const charted = [...h.sessions].reverse().filter((s) => s.best !== null);
+  const values = charted.map((s) => s.best!);
 
   return (
     <>
@@ -991,7 +1045,18 @@ export function ExerciseDrawer({ title, data, pinned, onPin }: { title: string; 
             </span>
           </div>
         )}
-        {values.length > 1 && <Spark values={values} w={300} h={70} wide />}
+        {values.length > 1 && (
+          <Spark
+            values={values}
+            w={300}
+            h={70}
+            wide
+            read={(i) => ({
+              title: `${fmtDay(new Date(charted[i].at))} ${new Date(charted[i].at).getFullYear()}`,
+              rows: [{ value: liftValue(h.measure, charted[i].best!), note: charted[i].pr ? 'best yet' : undefined }],
+            })}
+          />
+        )}
       </div>
       <div className="drawer-section" style={{ gap: 0 }}>
         <div className="drawer-label" style={{ paddingBottom: 6 }}>Every session</div>
@@ -1044,6 +1109,9 @@ function useWidth(initial = 600) {
   return [ref, w] as const;
 }
 
+/** An average to a tenth, as the scale gives a weight. */
+const avgKg = (n: number) => `${fmtKg(Math.round(n * 10) / 10)} kg`;
+
 const signedKg = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmtKg(Math.abs(n))} kg`;
 
 /** Weekly volume as bars, sessions over them, and the 7-day average body weight as a line. */
@@ -1094,7 +1162,7 @@ function WeightAndTraining({ workouts, weights, today, weeks, onWeeks }: {
           ))}
         </div>
       </div>
-      <div ref={ref}>
+      <div ref={ref} style={{ position: 'relative' }}>
         <svg className="tr-wt-chart" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Weekly volume and body weight. ${rows.map(label).join('; ')}`}>
           {[0, 0.5, 1].map((f) => (
             <g key={f}>
@@ -1145,6 +1213,26 @@ function WeightAndTraining({ workouts, weights, today, weeks, onWeeks }: {
             This week
           </text>
         </svg>
+        <ChartHover
+          n={rows.length}
+          style={plotBox(W, H, { L, R, T, B })}
+          at={(i) => (i + 0.5) / rows.length}
+          dots={(i) => {
+            const k = rows[i].weight;
+            return [k === null ? null : { y: (yw(k) - T) / (H - T - B), color: 'var(--ac)' }];
+          }}
+          readout={(i) => {
+            const r = rows[i];
+            return {
+              title: i === rows.length - 1 ? 'This week' : `Week of ${fmtDay(parseYmd(r.start))}`,
+              rows: [
+                { mark: 'swatch', color: 'var(--t3)', label: 'Lifted', value: r.sessions ? kg(r.volume) : 'nothing', note: r.sessions ? `${r.sessions} session${r.sessions === 1 ? '' : 's'}` : undefined },
+                { mark: 'line', label: 'Body weight', value: r.weight !== null ? avgKg(r.weight) : 'none logged', note: r.weight !== null ? '7-day average' : undefined },
+              ],
+            };
+          }}
+          label="Weight and training"
+        />
       </div>
       <span className="legend">
         <span className="legend-swatch" style={{ background: 'var(--t3)', opacity: 0.5 }} />

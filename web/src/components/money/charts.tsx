@@ -3,6 +3,7 @@ import { fmtMoney, type MonthCalc, monthName } from '../../../../shared/money';
 import { niceMax } from '../../util';
 import { shortDate } from './shared';
 import { Vehicle } from '../mission/Mark';
+import { ChartHover } from '../ChartHover';
 
 /** Axis labels: "$4k", "$1.5k", "−$500". */
 function fmtAxis(v: number): string {
@@ -58,7 +59,6 @@ const HEADING_MAX = 40;
  * ascent: solid behind, dotted ahead, with the vehicle at today heading the way the balance goes (mission.css).
  */
 export function BalanceChart({ months, today }: { months: MonthCalc[]; today: string }) {
-  const [hover, setHover] = useState<number | null>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const pts = months.flatMap((m) => m.balances.map((b, d) => ({ b, date: `${m.key}-${String(d + 1).padStart(2, '0')}` })));
   const n = pts.length;
@@ -69,7 +69,6 @@ export function BalanceChart({ months, today }: { months: MonthCalc[]; today: st
   const t = pts.findIndex((p) => p.date === today);
   const cut = t < 0 ? n - 1 : t;
   const line = (from: number, to: number) => pts.slice(from, to + 1).map((p, i) => `${x(from + i).toFixed(1)},${y(p.b).toFixed(2)}`).join(' ');
-  const h = hover !== null ? pts[hover] : null;
   const starts = months.slice(0, -1).reduce<number[]>((a, m) => [...a, (a[a.length - 1] ?? 0) + m.balances.length], []);
   // The plot's size on the screen, for the vehicle's heading (the line itself is stretched to fit).
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -89,12 +88,6 @@ export function BalanceChart({ months, today }: { months: MonthCalc[]; today: st
       ? Math.max(-HEADING_MAX, Math.min(HEADING_MAX, (Math.atan2(((y(pts[hi].b) - y(pts[lo].b)) / 100) * box.h, ((x(hi) - x(lo)) / 1000) * box.w) * 180) / Math.PI))
       : 0;
 
-  const onMove = (e: React.PointerEvent) => {
-    const r = plotRef.current?.getBoundingClientRect();
-    if (!r || !n) return;
-    setHover(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width) * (n - 1)))));
-  };
-
   return (
     <section className="panel you-panel m-chart" aria-label="Balance by day">
       <div className="panel-head">
@@ -108,7 +101,7 @@ export function BalanceChart({ months, today }: { months: MonthCalc[]; today: st
       </div>
       <div className="bal-chart">
         <YAxis ticks={ticks} />
-        <div ref={plotRef} className="sc-plot" onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+        <div ref={plotRef} className="sc-plot">
           {starts.map((s) => (
             <span key={s} className="bal-month" style={{ left: `${(x(s - 0.5) / 1000) * 100}%` }} />
           ))}
@@ -135,20 +128,17 @@ export function BalanceChart({ months, today }: { months: MonthCalc[]; today: st
               </svg>
             </span>
           )}
-          {h && (
-            <>
-              <span className="bal-cross" style={{ left: pct(hover!) }} />
-              <span className="bal-dot" style={{ left: pct(hover!), top: `${y(h.b)}%`, background: h.b < 0 ? 'var(--wn)' : 'var(--ac)' }} />
-              <div className="popover chart-tip" style={{ left: pct(hover!), transform: `translateX(${hover! > n / 2 ? 'calc(-100% - 12px)' : '12px'})` }}>
-                <b className="tnum" style={h.b < 0 ? { color: 'var(--wn)' } : undefined}>
-                  {fmtMoney(h.b)}
-                </b>
-                <span className="meta">
-                  End of {shortDate(h.date)}
-                  {h.date > today ? ' · forecast' : ''}
-                </span>
-              </div>
-            </>
+          {n > 0 && (
+            <ChartHover
+              n={n}
+              at={(i) => x(i) / 1000}
+              dots={(i) => [{ y: y(pts[i].b) / 100, color: pts[i].b < 0 ? 'var(--wn)' : 'var(--ac)' }]}
+              readout={(i) => ({
+                title: `End of ${shortDate(pts[i].date)}${pts[i].date === today ? ' (today)' : ''}`,
+                rows: [{ value: fmtMoney(pts[i].b), note: pts[i].date > today ? 'forecast' : undefined, warn: pts[i].b < 0 }],
+              })}
+              label="Balance by day"
+            />
           )}
         </div>
         <MonthAxis months={months} weights={months.map((m) => m.balances.length)} />
