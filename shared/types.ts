@@ -68,9 +68,9 @@ export const THEME_MODES: ThemeMode[] = ['system', 'light', 'dark', 'sun'];
 export const knownTheme = (t: unknown): ThemeMode => (THEME_MODES.includes(t as ThemeMode) ? (t as ThemeMode) : 'system');
 export type AccentKey = 'sage' | 'slate' | 'terracotta';
 /** The whole-page design picked in Settings › Layout. Every design shows every view; only the arrangement and look change. */
-export type DesignKey = 'mission' | 'vista' | 'focus' | 'poster';
+export type DesignKey = 'mission' | 'orbit' | 'vista' | 'focus' | 'poster';
 /** Every design, for checking a saved or sent one is still known. */
-export const DESIGN_KEYS: DesignKey[] = ['mission', 'vista', 'focus', 'poster'];
+export const DESIGN_KEYS: DesignKey[] = ['mission', 'orbit', 'vista', 'focus', 'poster'];
 /** What a new install starts on, and what a setting, backup or browser still naming a design that's gone shows. */
 export const DEFAULT_DESIGN: DesignKey = 'mission';
 /**

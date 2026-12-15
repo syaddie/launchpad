@@ -97,6 +97,10 @@ Broadsheet, Console, Bento and Horizon, and their motion, were retired on 25 Nov
   page when pointed at, its hard shadow showing, and slams down into it when pressed. A new view rolls down off the
   press (up, going back); the drawer is a sheet slammed in from the edge; opening, the masthead's rule and then each
   sheet wipe in from the left. Digits are stamped.
+- **Orbit map** is one continuous camera rather than transitions: a change of view is a flight that climbs out, crosses
+  and comes down at a steady felt speed, can be turned round midway, and takes 0.4 to 1.2 seconds. The bodies drift a few
+  pixels on their own. With less motion asked for, you're there at once and nothing drifts. See
+  [`orbit-layout.md`](orbit-layout.md).
 
 ## What moves
 

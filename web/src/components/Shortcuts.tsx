@@ -24,6 +24,17 @@ export const SHORTCUT_GROUPS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
+    title: 'Orbit map',
+    rows: [
+      { keys: [['←'], ['→'], ['↑'], ['↓']], what: 'Move between places; Tab takes them by what needs you most' },
+      { keys: [['Enter']], what: 'Fly to the one picked' },
+      { keys: [['+'], ['−']], what: 'Zoom in and out' },
+      { keys: [['0']], what: 'Show the whole map' },
+      { keys: [['['], [']']], what: 'Landed: fly to the place on the left or right' },
+      { keys: [['Esc']], what: 'Landed: back up to the map' },
+    ],
+  },
+  {
     title: 'Search and the palette',
     rows: [
       { keys: [['↑'], ['↓']], what: 'Move through the results' },

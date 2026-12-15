@@ -32,7 +32,7 @@ const POWER_LETTER = 7.2;
  * view, in Mission, and Server isn't hidden) and the page is. Nothing while Docker can't be reached (not known isn't
  * down), and no more asking once the server says Docker isn't connected at all.
  */
-function useSitePower(on: boolean): string[] {
+export function useSitePower(on: boolean): string[] {
   const [down, setDown] = useState<string[]>([]);
   const none = useRef(false);
   useEffect(() => {

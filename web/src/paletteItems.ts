@@ -43,6 +43,8 @@ export interface PaletteContext {
   refreshInbox: () => void;
   /** Digest › Archive, or the reading list kept from the old News view. */
   openDigestTab: (tab: 'archive' | 'reading') => void;
+  /** The Orbit map's places that aren't views (Calendar, Notepad, Photos); missing in the other layouts, where Home shows them. */
+  spots?: { name: string; icon: string; open: () => void }[];
   /** Show a notepad on home. */
   openNote: (id: string) => void;
   showShortcuts: () => void;
@@ -127,8 +129,9 @@ export function paletteItems(c: PaletteContext): PaletteItem[] {
     })),
     { id: 'a:shortcuts', group: 'Actions', label: 'Keyboard shortcuts', icon: 'ph-keyboard', keys: ['?'], words: 'keys hotkeys help cheat sheet', run: c.showShortcuts },
     { id: 'a:settings', group: 'Actions', label: 'Open Settings', icon: 'ph-gear-six', words: 'preferences', run: c.openSettings },
-    ...VIEWS.filter((v) => v.key !== view).map((v) => ({
-      id: 'v:' + v.key, group: 'Go to', label: v.name, icon: v.icon, keys: ['G', v.letter], words: 'view', run: () => setView(v.key),
+    ...(c.spots ?? []).map((s) => ({ id: 's:' + s.name, group: 'Go to', label: s.name, icon: s.icon, words: 'view fly planet map today notes photos', run: s.open })),
+    ...VIEWS.filter((v) => v.key !== view || c.spots).map((v) => ({
+      id: 'v:' + v.key, group: 'Go to', label: v.key === 'home' && c.spots ? 'Map' : v.name, icon: v.icon, keys: ['G', v.letter], words: 'view', run: () => setView(v.key),
     })),
     ...PANEL_ROWS.flatMap((sec) =>
       sec.rows.map((r) => ({

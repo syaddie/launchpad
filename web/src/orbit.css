@@ -1,0 +1,259 @@
+/* The Orbit map (docs/orbit-layout.md): one space with a star in the middle, everything else in orbit round it. The sky,
+   the star and the bodies are drawn on a canvas (components/orbit/planets.ts); this is what's written over them, and the
+   views once you've landed. Each body's ground sets --bg, --sf and --rz while you're on it (orbit.ts, groundTokens).
+   Its display face is Jost, after Futura: the face on the plaques the Apollo crews left on the Moon. */
+
+/* ---------- Settings › Layout ---------- */
+
+.mini-orbit { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 54%, #f4c98a 0 1px, rgba(244, 201, 138, 0.35) 13px, transparent 30px), #0a1016; }
+.mini-orbit i { position: absolute; border-radius: 50%; }
+.mini-orbit i:nth-child(1) { left: calc(50% - 11px); top: calc(54% - 11px); width: 22px; height: 22px; background: #0a1016; box-shadow: 0 0 0 1px #ffd9a0, 0 0 12px 2px rgba(255, 200, 130, 0.6); }
+.mini-orbit i:nth-child(2) { left: 20%; top: 46%; width: 15px; height: 15px; background: radial-gradient(circle at 75% 45%, #9fd0ef, #2f74a8 55%, #12222f); }
+.mini-orbit i:nth-child(3) { left: 70%; top: 20%; width: 11px; height: 11px; background: radial-gradient(circle at 25% 75%, #f5d996, #b57f30 55%, #33230c); }
+.mini-orbit i:nth-child(4) { left: 86%; top: 70%; width: 6px; height: 6px; background: radial-gradient(circle at 25% 35%, #eba57d, #803a25 60%, #251009); }
+
+/* ---------- tokens ---------- */
+
+:root[data-design='orbit'][data-mode] {
+  --bg: #e7ebea;
+  --sf: #f5f7f6;
+  --rz: #fcfdfc;
+  --tx: #1b222a;
+  --t2: #46505b;
+  --t3: #616c77;
+  --ln: rgba(27, 34, 42, 0.13);
+  --hv: rgba(27, 34, 42, 0.055);
+  --scrim: rgba(20, 27, 34, 0.3);
+  --wn: #a94a1c;
+  --wnt: rgba(201, 98, 44, 0.14);
+  --sh: 0 22px 50px rgba(20, 30, 40, 0.2), 0 0 0 1px rgba(20, 30, 40, 0.07);
+  --psh: none;
+  --f-ui: 'Geist', system-ui, sans-serif;
+  --f-display: 'Jost', 'Futura', 'Century Gothic', system-ui, sans-serif;
+  --r-s: 8px;
+  --r: 10px;
+  --r-m: 12px;
+  --r-p: 18px;
+  --ob-sky: #e7ebea;
+  --ob-ink: #1b222a;
+  --ob-ink2: #4a5560;
+  --ob-hot: #a94a1c;
+  --ob-star: #b4732a;
+  color-scheme: light;
+}
+:root[data-design='orbit'][data-mode='dark'] {
+  --bg: #0a1016;
+  --sf: #121920;
+  --rz: #1c242c;
+  --tx: #eef1f2;
+  --t2: #b4bec5;
+  --t3: #8b979f;
+  --ln: rgba(226, 236, 242, 0.12);
+  --hv: rgba(226, 236, 242, 0.065);
+  --scrim: rgba(3, 6, 9, 0.6);
+  --wn: #ffa26b;
+  --wnt: rgba(255, 162, 107, 0.15);
+  --sh: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(226, 236, 242, 0.1);
+  --ob-sky: #0a1016;
+  --ob-ink: #eef1f2;
+  --ob-ink2: #a9b5bd;
+  --ob-hot: #ffb07a;
+  --ob-star: #ffcf8f;
+  color-scheme: dark;
+}
+
+/* ---------- the space ---------- */
+
+.ob { position: relative; width: 100%; height: 100%; overflow: clip; background: var(--ob-sky); color: var(--ob-ink); }
+/* A colour change in the theme fades; the ground's own change is under the flight and mustn't lag it. */
+:root[data-design='orbit'] :is(html, body) { transition: none; }
+:root[data-design='orbit'], :root[data-design='orbit'] body { transition: none; background: var(--ob-sky); }
+.ob-canvas { position: fixed; inset: 0; width: 100vw; height: 100%; display: block; }
+.ob-map { position: fixed; inset: 0; overflow: clip; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ob-map[data-drag] { cursor: grabbing; }
+.ob-map[data-drag] * { cursor: grabbing !important; }
+
+/* A body's button is a disc the size of the body (the loop sets it); the sphere itself is on the canvas. */
+.ob-hit { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; will-change: transform; }
+.ob-hit:focus-visible { outline: none; }
+.ob-hit:focus-visible::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2.5px solid var(--ob-star); }
+
+.ob-label { position: absolute; left: 0; top: 0; width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; transform-origin: 0 0; cursor: pointer; will-change: transform; }
+.ob-label b { font-family: var(--f-display); font-weight: 450; font-size: calc(15px * var(--ob-k)); line-height: 1.15; white-space: nowrap; color: var(--ob-ink2); transition: color var(--m-state); }
+.ob-label span { width: max-content; max-width: calc(156px * var(--ob-k)); font-size: calc(12px * var(--ob-k)); line-height: 1.35; color: var(--ob-ink2); text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ob[data-redraw] :is(.ob-label, .ob-bar) { will-change: auto !important; }
+[data-tier='soon'] > .ob-label b { color: var(--ob-ink); }
+[data-tier='near'] > .ob-label b { font-size: calc(21px * var(--ob-k)); color: var(--ob-ink); }
+[data-tier='near'] > .ob-label span { font-size: calc(13px * var(--ob-k)); max-width: calc(190px * var(--ob-k)); color: var(--ob-ink); }
+.ob-body[data-warn] > .ob-label span { color: var(--ob-hot); }
+/* A quiet one only says its name, until you look at it. */
+[data-tier='quiet'] > .ob-label span { opacity: 0; transition: opacity var(--m-state); }
+.ob-body:is(:hover, :focus-within) { z-index: 2; position: relative; }
+.ob-body:is(:hover, :focus-within) > .ob-label span { opacity: 1; }
+.ob-body:is(:hover, :focus-within) > .ob-label b { color: var(--ob-ink); }
+[data-layout='narrow'] .ob-label span { max-width: calc(104px * var(--ob-k)); font-size: 11.5px; }
+[data-layout='narrow'] [data-tier='near'] > .ob-label span { max-width: calc(124px * var(--ob-k)); font-size: 12px; }
+[data-layout='narrow'] [data-tier='near'] > .ob-label b { font-size: 18px; }
+
+/* A moon: its dot is on the canvas; the name and the area to press are here, over the top of its planet. */
+.ob-moon { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ob-ink); cursor: pointer; }
+.ob-moon span { position: absolute; bottom: 36px; left: 50%; translate: -50% 0; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; padding: 1px 4px; border-radius: 4px; }
+.ob-moon:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.ob-moon:focus-visible { outline: none; }
+.ob-moon:focus-visible span { outline: 2px solid var(--ob-star); }
+
+/* ---------- the star: the clock, the day and the tools ---------- */
+
+.ob-bar { position: fixed; z-index: 3; pointer-events: none; color: var(--ob-ink); }
+.ob-bar :is(a, button, input, .sync, .popover, .subline) { pointer-events: auto; }
+[data-hud='star'] > .ob-bar { left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.ob-dial { position: absolute; left: 0; top: 0; translate: -50% -50%; pointer-events: none; overflow: visible; }
+.ob-dial path, .ob-dial circle, .ob-dial line { fill: none; }
+.ob-dial-day { stroke: var(--ob-ink); stroke-opacity: 0.16; stroke-width: 1; }
+.ob-dial-past { stroke: var(--ob-star); stroke-opacity: 0.7; stroke-width: 1.5; }
+.ob-dial-tick { stroke: var(--ob-ink); stroke-opacity: 0.22; stroke-width: 1; }
+.ob-dial-tick.six { stroke-opacity: 0.6; }
+.ob-dial .ob-dial-event { stroke-width: 6; stroke-linecap: round; pointer-events: stroke; }
+.ob-dial .ob-dial-event.past { stroke-opacity: 0.34; }
+.ob-dial .ob-dial-now { fill: var(--ob-star); stroke: var(--ob-sky); stroke-width: 2.5; }
+
+[data-design='orbit'] .clock { font-family: var(--f-display); font-weight: 350; letter-spacing: -0.02em; }
+[data-hud='star'] > .ob-bar > .topbar { position: absolute; left: calc(var(--star) * -0.9); top: calc(var(--star) * -0.9); width: calc(var(--star) * 1.8); height: calc(var(--star) * 1.8); display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: center; gap: calc(var(--star) * 0.05); text-align: center; }
+[data-hud='star'] .topbar :is(.top-left, .top-right) { display: contents; }
+[data-hud='star'] .clock-row { order: 1; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; width: 100%; }
+.lp-root [data-hud='star'] .clock { flex: 0 0 100%; font-size: calc(var(--star) * 0.48); line-height: 1; }
+.lp-root[data-design] [data-hud='star'] .clock-date { display: inline !important; font-size: max(12px, calc(var(--star) * 0.072)); color: var(--ob-ink2); }
+.lp-root [data-hud='star'] .weather { padding: 1px 6px; font-size: max(12px, calc(var(--star) * 0.072)); }
+.lp-root [data-hud='star'] :is(.weather-text, .weather .chip-neutral) { display: none; }
+[data-hud='star'] .topbar .subline { order: 2; max-width: 84%; min-height: 0; white-space: normal; font-size: max(12px, calc(var(--star) * 0.078)); line-height: 1.4; color: var(--ob-ink); display: flex; flex-direction: column; align-items: center; }
+[data-hud='star'] .subline span { max-width: 100%; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+[data-hud='star'] .subline span + span { -webkit-line-clamp: 1; color: var(--ob-ink2); }
+[data-hud='star'] .topbar .top-tools { order: 3; width: 84%; flex-wrap: wrap; justify-content: center; gap: 6px; }
+/* On a line of its own, whatever room the star has. */
+[data-hud='star'] .topbar .search { --w: min(100%, max(250px, var(--star) * 1.15)); flex: 0 0 var(--w); width: var(--w); margin-inline: calc((100% - var(--w)) / 2); }
+.lp-root [data-hud='star'] .search input { width: 100%; height: 32px; text-align: left; }
+.lp-root [data-hud='star'] .search .ph-magnifying-glass { top: 8px; }
+.lp-root [data-hud='star'] .search .slash { top: 7px; }
+[data-hud='star'] .topbar .cig-btn { height: 28px; padding: 0 9px; }
+[data-hud='star'] .topbar .sync { width: 26px; height: 28px; }
+[data-design='orbit'] .ob-bar .cig-btn:not(.warn, .on) { background: transparent; color: var(--ob-ink2); }
+[data-design='orbit'] .ob-bar .cig-btn:not(.warn, .on):hover { background: var(--hv); color: var(--ob-ink); }
+[data-design='orbit'] .search input { border-radius: 999px; background: var(--hv); border-color: transparent; }
+[data-design='orbit'] .search input:focus { background: var(--rz); border-color: var(--ac); }
+[data-design='orbit'] .search .slash { right: 13px; }
+[data-hud='star'] .search-drop { right: auto; left: 50%; translate: -50% 0; text-align: left; }
+[data-hud='star'] .weather-pop { right: auto; left: 50%; translate: -50% 0; width: 340px; }
+[data-hud='star'] .sync-tip { right: auto; left: 50%; translate: -50% 0; }
+
+/* ---------- landed: the sky over the ground ---------- */
+
+[data-hud='sky'] > .ob-bar { top: 10px; right: 20px; }
+[data-hud='sky'] .ob-dial, [data-hud='sky'] .topbar .top-left { display: none; }
+[data-hud='sky'] .topbar, [data-hud='sky'] .top-right { gap: 14px; align-items: center; flex-wrap: nowrap; }
+.lp-root [data-hud='sky'] .clock { font-size: 24px; line-height: 34px; font-weight: 400; }
+[data-hud='sky'] .clock-row { align-items: center; }
+.lp-root [data-hud='sky'] :is(.clock-date, .weather .chip-neutral, .weather-text) { display: none; }
+.lp-root [data-hud='sky'] .search input { width: 180px; }
+.ob-strip { position: fixed; z-index: 3; top: 10px; left: 20px; display: flex; align-items: center; gap: 12px; opacity: 0; color: var(--ob-ink); }
+/* The way back is the star you came from. */
+.ob-home { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 9px; border: 0; border-radius: 999px; background: none; color: var(--ob-ink2); font-size: 13px; cursor: pointer; }
+.ob-home i { width: 15px; height: 15px; border-radius: 50%; background: var(--ob-sky); box-shadow: 0 0 0 1.5px var(--ob-star), 0 0 10px 2px color-mix(in srgb, var(--ob-star) 55%, transparent); transition: box-shadow var(--m-state); }
+.ob-home:hover { background: var(--hv); color: var(--ob-ink); }
+.ob-home:hover i { box-shadow: 0 0 0 1.5px var(--ob-star), 0 0 16px 5px color-mix(in srgb, var(--ob-star) 65%, transparent); }
+.ob-here { margin: 0; font-family: var(--f-display); font-weight: 450; font-size: 25px; line-height: 34px; white-space: nowrap; }
+.ob-here:focus { outline: none; }
+/* The other bodies, where they'd be over this one's horizon: left to right as they are on the map, high ones higher. */
+.ob-sky { position: fixed; top: 4px; left: 50%; translate: -50% 0; display: flex; align-items: center; height: 46px; }
+.ob-dot { position: relative; width: 34px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.ob-dot i { width: var(--d); height: var(--d); border-radius: 50%; translate: 0 var(--y); background: radial-gradient(circle at 38% 72%, var(--air), var(--a) 42%, var(--b) 92%); transition: scale var(--m-state) var(--e-out); }
+[data-mode='dark'] .ob-dot[data-tier='quiet'] i { opacity: 0.62; }
+[data-mode='dark'] .ob-dot[data-tier='near'] i { box-shadow: 0 0 12px color-mix(in srgb, var(--air) 45%, transparent); }
+.ob-dot[aria-current] { cursor: default; }
+.ob-dot[aria-current] i { box-shadow: 0 0 0 2px var(--ob-sky), 0 0 0 3.5px var(--ob-star); opacity: 1 !important; }
+.ob-dot:hover i { scale: 1.3; opacity: 1 !important; }
+.ob-dot-tip { position: absolute; top: 46px; left: 50%; translate: -50% 0; z-index: 5; width: max-content; max-width: 220px; padding: 7px 11px; border-radius: 10px; background: var(--rz); color: var(--t2); box-shadow: var(--sh); font-size: 12px; line-height: 1.35; text-align: center; opacity: 0; visibility: hidden; transition: opacity var(--m-state); pointer-events: none; }
+.ob-dot-tip b { display: block; font-family: var(--f-display); font-weight: 500; font-size: 15px; color: var(--tx); }
+.ob-dot:is(:hover, :focus-visible) .ob-dot-tip { opacity: 1; visibility: visible; }
+@media (max-width: 1180px) { .ob-sky { display: none; } }
+
+/* The view, on the ground. */
+.ob-surface { color: var(--tx); z-index: 2; }
+.ob > .ob-surface { position: absolute; inset: 0; max-width: none; margin: 0; }
+.lp-root[data-design='orbit']:not([data-layout='narrow']) .ob-surface > .lp-inner { padding: 98px 40px 0; max-width: 1720px; margin: 0 auto; }
+.lp-root[data-design='orbit'][data-layout='wide'] .ob-surface > .lp-inner { padding: 124px 64px 0; max-width: 2300px; }
+.ob-one { flex: 1; min-height: 0; display: flex; gap: 18px; justify-content: center; }
+.ob-one > * { flex: 1; min-width: 0; }
+.ob-today > .panel { max-width: 860px; }
+.ob-notes > .panel { max-width: 900px; }
+.ob-photos > .photo-panel { border-radius: var(--r-p); }
+/* No cards: what's here stands straight on the ground, each part under its own heading with room round it. What sticks
+   to the top of a list as it scrolls (--pop) is the ground's colour. */
+[data-design='orbit'] .ob-surface { --pop: var(--bg); --ground: var(--bg); }
+[data-design='orbit'] .ob-surface .panel { --sf: var(--ground); --bg: var(--well); background: none; box-shadow: none; }
+/* The rows over them start where their words do. */
+[data-design='orbit'] .ob-surface :is(.news-head, .tr-head) { padding-inline: 20px; }
+[data-design='orbit'] .ob-surface :is(.server-head, .money-head) { padding-inline: 8px; }
+/* What scrolls runs to the window's foot. */
+.lp-root[data-design='orbit']:not([data-layout='narrow']) .ob-surface > .lp-inner > main { padding-bottom: 24px; }
+[data-design='orbit'] .panel-title { font-weight: 450; font-size: 21px; letter-spacing: 0; }
+[data-design='orbit'] :is(.drawer-title, .focus-title) { font-family: var(--f-display); font-weight: 450; }
+[data-design='orbit'] .serif { font-family: var(--f-display); }
+
+/* ---------- the map's own buttons ---------- */
+
+.ob-tools { position: fixed; z-index: 3; right: 16px; bottom: 12px; left: 16px; display: flex; align-items: center; justify-content: flex-end; gap: 6px; pointer-events: none; }
+.ob-tools > * { pointer-events: auto; }
+.ob-tools .icon-btn { color: var(--ob-ink2); font-size: 19px; }
+.ob-tools .icon-btn:hover { color: var(--ob-ink); }
+/* Zoomed in, a body can be behind them. */
+.ob-tools > * { transition: opacity var(--m-state), background var(--m-state); }
+.ob[data-near] .ob-hint { opacity: 0; }
+.ob[data-near] .ob-tools .icon-btn { background: color-mix(in srgb, var(--ob-sky) 82%, transparent); }
+.ob-zoom { display: flex; }
+.ob-hint { margin: 0 auto 0 0; padding: 0 4px; font-size: 13px; color: var(--ob-ink2); text-wrap: balance; pointer-events: none; }
+.ob-banner { position: fixed; z-index: 4; top: max(8px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; width: min(640px, calc(100vw - 16px)); }
+/* A line of it, so no body's behind it; all of it under the pointer, a finger or the keyboard, and wherever you land. */
+.ob-banner > .lp-presence > .server-banner, .ob-banner > .server-banner { flex-wrap: nowrap; padding: 7px 8px 7px 14px; background: color-mix(in srgb, var(--ob-sky) 94%, var(--ob-ink)); }
+.ob-banner .server-banner:not(:hover, :focus-within) > div { flex-basis: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ob-bare { position: fixed; z-index: 3; left: 50%; bottom: 15%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ob-bare p { margin: 0; }
+.ob-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- phones: landed, the page scrolls, and the ground comes up to meet it ---------- */
+
+[data-layout='narrow'] .ob { height: auto; min-height: 100dvh; overflow: visible; }
+[data-layout='narrow'] .ob > .ob-surface { position: relative; inset: auto; min-height: 100dvh; }
+.lp-root[data-design='orbit'][data-layout='narrow'] .ob-surface > .lp-inner { padding: 80px 5px 40px; }
+[data-layout='narrow'] .ob-one { flex-direction: column; justify-content: flex-start; flex: none; }
+[data-layout='narrow'] .ob-photos { padding-inline: 10px; }
+[data-layout='narrow'] .ob-photos > .photo-panel { flex: none; height: auto; aspect-ratio: 4 / 3; }
+[data-layout='narrow'] .ob-strip { top: 0; left: 0; right: 0; height: 50px; padding: 0 12px 0 6px; gap: 4px; }
+[data-layout='narrow'] .ob-here { font-size: 21px; }
+[data-layout='narrow'] .ob-strip::before { content: ''; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(12px); box-shadow: 0 1px 0 var(--ln); opacity: var(--down, 0); }
+[data-layout='narrow'] [data-hud='sky'] > .ob-bar { top: 8px; right: 10px; }
+[data-layout='narrow'] [data-hud='sky'] .topbar { width: auto; }
+[data-layout='narrow'] [data-hud='sky'] :is(.top-right, .top-tools) { width: auto; gap: 6px; }
+[data-layout='narrow'] [data-hud='sky'] .search { display: none; }
+[data-layout='narrow'] [data-hud='sky'] :is(.weather-wrap, .cig-btn:not(.on)) { display: none; }
+[data-layout='narrow'] .ob-tools { bottom: max(8px, env(safe-area-inset-bottom)); right: 10px; left: 12px; }
+[data-layout='narrow'] .ob-hint { font-size: 12px; }
+[data-layout='narrow'] .ob-zoom { display: none; }
+[data-layout='narrow'] [data-hud='star'] .slash { display: none; }
+
+/* On its side there's little height: the star keeps the clock, the day and what's next. */
+@media (max-height: 480px) {
+  .lp-root[data-design='orbit'] [data-hud='star'] .clock { font-size: calc(var(--star) * 0.4); }
+  [data-hud='star'] .subline span { -webkit-line-clamp: 1; }
+  [data-hud='star'] .subline span + span { display: none; }
+  [data-hud='star'] .topbar .top-tools { gap: 2px; }
+  .ob-hint { display: none; }
+}
+
+/* ---------- no WebGL2: plain discs where the drawn ones would be ---------- */
+
+.ob[data-flat] .ob-hit { background: radial-gradient(circle at 50% 40%, var(--air), var(--a) 38%, var(--b)); }
+.ob[data-flat][data-hud='star'] > .ob-bar::before { content: ''; position: absolute; left: calc(var(--star) * -1); top: calc(var(--star) * -1); width: calc(var(--star) * 2); height: calc(var(--star) * 2); border-radius: 50%; box-shadow: 0 0 0 1px var(--ob-star), 0 0 70px color-mix(in srgb, var(--ob-star) 45%, transparent); }
+.ob[data-flat][data-at='body'] { background: var(--bg); }
+
+/* The guest page has no map, only the design's colours and type. */
+:root[data-design='orbit'] .lp-guest { background: var(--bg); min-height: 100vh; }

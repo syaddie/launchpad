@@ -176,6 +176,17 @@ export function HomeArrangement({ prefs, onPrefs, design, designName }: { prefs:
     );
   }
 
+  if (design === 'orbit') {
+    return (
+      <div className="drawer-section">
+        <div className="drawer-label">Places on the map</div>
+        <p className="meta" style={{ margin: 0 }}>
+          The Orbit map arranges itself: each place keeps its own direction from the star, and comes closer the more it needs you, so there’s nothing to put in order. Settings › Panels takes one off the map (⌘K still flies there); the other layouts can be arranged here.
+        </p>
+      </div>
+    );
+  }
+
   if (design === 'focus') {
     const tabs = focusOrder(saved);
     return (
