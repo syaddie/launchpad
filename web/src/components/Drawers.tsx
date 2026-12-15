@@ -45,10 +45,10 @@ export function Drawer({ title, onClose, children, wide, foot }: {
   );
 }
 
-const ACCENTS: { key: AccentKey; name: string; light: string; dark: string }[] = [
-  { key: 'sage', name: 'Sage', light: '#5a7a5c', dark: '#9cb99a' },
-  { key: 'slate', name: 'Slate blue', light: '#4e6a8d', dark: '#a0b5d2' },
-  { key: 'terracotta', name: 'Terracotta', light: '#ad603f', dark: '#dd9b7b' },
+const ACCENTS: { key: AccentKey; name: string; light: string; dark: string; /** Cockpit's. */ neon: string }[] = [
+  { key: 'sage', name: 'Sage', light: '#5a7a5c', dark: '#9cb99a', neon: '#3df29b' },
+  { key: 'slate', name: 'Slate blue', light: '#4e6a8d', dark: '#a0b5d2', neon: '#45d6ff' },
+  { key: 'terracotta', name: 'Terracotta', light: '#ad603f', dark: '#dd9b7b', neon: '#ff9466' },
 ];
 
 const THEME_NAMES: Record<ThemeMode, string> = { system: 'System', light: 'Light', dark: 'Dark', sun: 'Follow the sun' };
@@ -306,7 +306,7 @@ export function SettingsDrawer({ data, now, dark, onPrefs, onConnect, onDisconne
                   width: 18,
                   height: 18,
                   borderRadius: '50%',
-                  background: dark ? a.dark : a.light,
+                  background: (localDesign || knownDesign(data.prefs.design)) === 'cockpit' ? a.neon : dark ? a.dark : a.light,
                   boxShadow: p.accent === a.key ? '0 0 0 2px var(--rz), 0 0 0 3.5px var(--tx)' : 'none',
                 }}
               />
@@ -538,6 +538,7 @@ const SETTINGS_TABS: { key: SettingsTab; name: string }[] = [
 ];
 
 export const DESIGNS: { key: DesignKey; name: string; blurb: string }[] = [
+  { key: 'cockpit', name: 'Cockpit', blurb: 'A flight deck: a horizon that tilts with the real sun, tapes for the time and the temperature, needles for your week, and warning lights that stay dark until something needs you. Always dark; Theme sets the cabin lights and Accent the display colour.' },
   { key: 'mission', name: 'Mission', blurb: 'A launch site: a sky that follows the hour and the weather, your day climbing across it, a launch clock to what’s next, and your photos as the ground under it, with glass panels standing on them. Follows Theme.' },
   { key: 'vista', name: 'Vista', blurb: 'Your photos as the backdrop, frosted-glass panels, and a big clock and search in the middle. Follows Theme and Accent.' },
   { key: 'focus', name: 'Focus', blurb: 'The clock and what’s next on the left; Today and the Notepad one at a time behind tabs, with room to breathe. Follows Theme and Accent.' },

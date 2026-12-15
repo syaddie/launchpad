@@ -1,6 +1,6 @@
 # The Mission layout
 
-Launchpad's default layout (design key `mission`): the page is a launch site. Its sky follows the hour and the
+Launchpad's launch-site layout (design key `mission`; the default until [Cockpit](cockpit-layout.md)): the page is a launch site. Its sky follows the hour and the
 weather, the pad stands on the horizon, the day climbs across the sky as an ascent with a launch clock counting to the
 next event, your photos are the ground under it, and the panels stand on them as glass.
 

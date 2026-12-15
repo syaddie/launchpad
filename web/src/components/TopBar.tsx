@@ -88,7 +88,7 @@ function Clock({ weather, showAir }: { weather: Weather | null; showAir: boolean
 
 /** Hours old before a reading counts as stale and is hidden. */
 const STALE_H = 3;
-const fresh = (iso: string | undefined, now: Date) => !!iso && now.getTime() - Date.parse(iso) < STALE_H * 3600_000;
+export const fresh = (iso: string | undefined, now: Date) => !!iso && now.getTime() - Date.parse(iso) < STALE_H * 3600_000;
 
 function WeatherNow({ w, now, showAir }: { w: Weather; now: Date; showAir: boolean }) {
   const [hover, setHover] = useState(false);

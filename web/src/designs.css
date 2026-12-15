@@ -166,7 +166,8 @@
 [data-design='vista'] .cig-btn.on { background: var(--act); color: var(--acd); }
 [data-design='vista'] .cig-btn.warn { background: var(--wnt); color: var(--wn); }
 [data-design='vista'] .search input { padding-left: 36px; }
-[data-design='vista'] .search .ph-magnifying-glass { left: 13px; top: 10px; }
+/* Over the box: its frosted glass is painted above anything that comes before it. */
+[data-design='vista'] .search .ph-magnifying-glass { left: 13px; top: 10px; z-index: 1; }
 [data-design='vista'] .search .slash { right: 14px; top: 9px; }
 [data-design='vista'] .btn, [data-design='vista'] .join { border-radius: 999px; }
 [data-design='vista'] .tab { border-radius: 999px; padding: 2px 10px; }

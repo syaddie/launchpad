@@ -25,12 +25,19 @@ const POSTER: Columns = [
   { w: '1fr', items: ['notes', 'photo'] },
 ];
 
-const COLUMNS: Partial<Record<DesignKey, Columns>> = { vista: VISTA, poster: POSTER };
+/** Cockpit: the instruments lead (the `hero` panel), then the day, then the Notepad over a photo. */
+const COCKPIT: Columns = [
+  { w: '1.3fr', items: ['hero'] },
+  { w: '1fr', items: ['today'] },
+  { w: '1fr', items: ['notes', 'photo'] },
+];
+
+const COLUMNS: Partial<Record<DesignKey, Columns>> = { cockpit: COCKPIT, vista: VISTA, poster: POSTER };
 
 export const NARROW_ORDER: Area[] = ['hero', 'today', 'photo', 'notes', 'photo2'];
 
 /** The designs whose home is this grid of columns. */
-export const GRID_DESIGNS: DesignKey[] = ['vista', 'poster'];
+export const GRID_DESIGNS: DesignKey[] = ['cockpit', 'vista', 'poster'];
 
 /** Most panels one column stacks: the grid has two rows. */
 export const COLUMN_MAX = 2;
@@ -50,6 +57,9 @@ export const AREA_NAMES: Record<Area, string> = {
   photo2: 'Second photo',
   hero: 'Clock and what’s next',
 };
+
+/** An area's name in a design: Cockpit's `hero` is its instruments. */
+export const areaName = (a: Area, design: DesignKey) => (a === 'hero' && design === 'cockpit' ? 'Instruments' : AREA_NAMES[a]);
 
 /** A design's own columns. Mission's and Focus's homes aren't this grid (MissionHome, FocusHome); they get Poster's. */
 const builtIn = (design: DesignKey): Columns => COLUMNS[design] ?? POSTER;

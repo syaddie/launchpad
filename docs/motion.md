@@ -49,8 +49,12 @@ Broadsheet, Console, Bento and Horizon, and their motion, were retired on 25 Nov
 `designs-before-retiring`).
 
 
-- **The default** settles like paper: gentle decelerations, a 2% spring. Opening, each panel is laid down on the desk,
+- **The base every design starts from** settles like paper: gentle decelerations, a 2% spring. Opening, each panel is laid down on the desk,
   its shadow tightening as it lands. The rail's highlight glides to the view you picked.
+- **Cockpit** (the default design) shares Mission's meters, timers and calendars, and adds its own (in `cockpit.css`): on
+  opening the needles sweep, the tapes run up and the lamps light in turn, once; then a needle swings when its value
+  changes, a lamp flashes when it comes on, and the horizon leans a little with the pointer. See
+  [`cockpit-layout.md`](cockpit-layout.md).
 - **Mission** starts from the default and adds its own (in `mission.css`): the strip and the dock come in, the sources
   report in, the day's ascent draws on, and ticking off the last task launches the rocket. Its sun and moon keep their
   real times for Singapore, the moon at its real phase, fading out as it sets and back in as it rises. Dawn and dusk

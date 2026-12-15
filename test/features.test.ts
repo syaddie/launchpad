@@ -172,16 +172,16 @@ describe('home arranged by hand', () => {
 
 describe('retired designs', () => {
   it('shows the default for a design that’s gone, and keeps one that isn’t', () => {
-    for (const d of ['broadsheet', 'console', 'bento', 'horizon', undefined, '', 7]) expect(knownDesign(d)).toBe('mission');
+    for (const d of ['broadsheet', 'console', 'bento', 'horizon', undefined, '', 7]) expect(knownDesign(d)).toBe('cockpit');
     for (const d of DESIGN_KEYS) expect(knownDesign(d)).toBe(d);
-    expect(DEFAULT_PREFS.design).toBe('mission');
+    expect(DEFAULT_PREFS.design).toBe('cockpit');
   });
   it('saves only known designs, and moves a stored retired one to the default', () => {
     const prev = { ...DEFAULT_PREFS, design: 'poster' as const };
     expect(cleanPrefs({ design: 'focus' }, prev).design).toBe('focus');
     expect(cleanPrefs({ design: 'console' as never }, prev).design).toBe('poster');
     // Saved before the designs were retired: the next save of anything moves it on.
-    expect(cleanPrefs({ name: 'Me' }, { ...prev, design: 'bento' as never }).design).toBe('mission');
+    expect(cleanPrefs({ name: 'Me' }, { ...prev, design: 'bento' as never }).design).toBe('cockpit');
   });
 });
 

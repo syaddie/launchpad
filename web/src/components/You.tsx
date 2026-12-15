@@ -32,7 +32,8 @@ interface Props {
 /** The "You" view: countdowns, the cigarette log and what it costs, a daily mood and journal, and the year in pixels. */
 export function You({ data, now, design, addSignal, onCountdowns, onLogSmoke, onUndoSmoke, onMood, onOpenSettings }: Props) {
   const counts = useMemo(() => smokeCountMap(data.smokes, data.smokeDays), [data.smokes, data.smokeDays]);
-  const mission = design === 'mission';
+  // Cockpit shares Mission's counters (mission.css, YOU).
+  const mission = design === 'mission' || design === 'cockpit';
   // The day open in the mood panel: today unless an earlier one was picked in its calendar or the year.
   const [picked, setPicked] = useState<string | null>(null);
   const moodRef = useRef<HTMLElement>(null);

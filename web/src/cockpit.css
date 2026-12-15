@@ -1,0 +1,487 @@
+/* COCKPIT, the default layout: the page is a flight deck (docs/cockpit-layout.md). Dark instruments set in a matte
+   panel: a horizon that tilts with the real sun, tapes, needles and warning lights on Home (components/cockpit/), and
+   every other view's panels drawn as displays. It shares Mission's instrument motion (mission.css, from CHANGING A
+   PERIOD down), in its own colours. Loaded last. */
+
+/* ---------- Settings › Layout ---------- */
+
+.mini-cockpit { grid-template-columns: 1.25fr 1fr 1fr; grid-template-rows: 1.3fr 1fr; background: #07090c; }
+.mini-cockpit i { border-radius: 3px; background: #10161b; box-shadow: inset 0 0 0 1px rgba(69, 214, 255, 0.3); }
+.mini-cockpit i:nth-child(1) { background: linear-gradient(172deg, #0c4a7d 52%, #d9f6ff 52% 56%, #4a2c12 56%); }
+.mini-cockpit i:nth-child(2) { grid-area: 1 / 2 / 3 / 3; }
+.mini-cockpit i:nth-child(3) { grid-area: 1 / 3 / 3 / 4; }
+.mini-cockpit i:nth-child(4) { grid-area: 2 / 1; background: radial-gradient(circle at 25% 55%, transparent 6px, #3df29b 6px 8px, transparent 8px), radial-gradient(circle at 75% 55%, transparent 6px, #ffb52e 6px 8px, transparent 8px), #10161b; }
+
+/* =====================================================================
+   TOKENS
+   Colours mean what they mean on a flight deck: green is fine, amber wants a look, red is a warning,
+   magenta is now and what you're heading for, and the accent is what you've picked or can press.
+   ===================================================================== */
+
+:root[data-design='cockpit'][data-mode][data-accent] {
+  --bg: #07090c;
+  --sf: #0d1216;
+  --rz: #161d23;
+  --pop: #10171c;
+  --tx: #e8f2f1;
+  --t2: #b0bfc1;
+  --t3: #8a9a9d;
+  --ln: rgba(165, 205, 210, 0.14);
+  --hv: rgba(165, 205, 210, 0.07);
+  --scrim: rgba(2, 4, 6, 0.66);
+  --wn: #ff7468;
+  --wnt: #3b1513;
+  --ok: #3df29b;
+  --okt: #0d3122;
+  --on: #03110c;
+  --sh: 0 20px 54px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(165, 205, 210, 0.2);
+  /* A bezel: a dark gap where the display sits in the panel, then its lit lip. */
+  --psh: 0 0 0 1px #000, 0 0 0 2px rgba(165, 205, 210, 0.1), inset 0 0 0 1px rgba(165, 205, 210, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 14px 30px -22px rgba(190, 230, 235, 0.3);
+  --f-ui: 'B612', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-display: 'B612', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'B612 Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --ms-f-matrix: 'B612', system-ui, sans-serif;
+  /* Figures: the plain face, whose digits are all one width; the mono one's stops and colons sit apart. */
+  --ck-f-num: 'B612', system-ui, sans-serif;
+  --r-s: 3px;
+  --r: 4px;
+  --r-m: 5px;
+  --r-p: 7px;
+  --sb: color-mix(in srgb, var(--ac) 40%, transparent);
+  /* Now, in Mission's names, so the instruments it shares take Cockpit's colours. */
+  --ms-ignition: #ff4fd8;
+  --ms-ignition-ink: #ff8be7;
+  --ms-ignition-soft: #38112f;
+  --ms-ignition-glow: rgba(255, 79, 216, 0.42);
+  --ms-flame-core: #ffe0f8;
+  --ms-hold: #ffb52e;
+  --ms-glow-ac: 0 0 18px color-mix(in srgb, var(--ac) 40%, transparent);
+  --ms-glow-now: 0 0 18px rgba(255, 79, 216, 0.5);
+  --ms-spot: color-mix(in srgb, var(--ac) 12%, transparent);
+  --ms-matrix-glow: color-mix(in srgb, var(--ac) 50%, transparent);
+  --ms-matrix-ghost: rgba(165, 205, 210, 0.07);
+  --ms-star: rgba(232, 242, 241, 0.6);
+  --ms-steel: #8a9a9d;
+  --ms-hull: #eef3f4;
+  --ms-hull-shade: #a9b8bb;
+  --ms-hull-line: #4b585c;
+  --ms-band: var(--ac);
+  --ms-lamp: #ff7468;
+  --ms-tile: #0d1216;
+  /* The horizon. */
+  --ck-sky-1: #041c36;
+  --ck-sky-2: #0e5f9c;
+  --ck-earth-1: #6a3d16;
+  --ck-earth-2: #1d1008;
+  --ck-caution: #ffb52e;
+  /* A well (what a display's glass or a field is cut into), a key's cap, and the console the keys sit in. */
+  --ck-well: #05080a;
+  --ck-key: linear-gradient(180deg, #1a2228, #10161a);
+  --ck-console: linear-gradient(180deg, #0c1014, #090c0f);
+  --ck-lip: inset 0 0 0 1px rgba(165, 205, 210, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color-scheme: dark;
+}
+/* By day the cabin lights are up: the panel round the displays turns blue-grey. The displays stay dark. */
+:root[data-design='cockpit'][data-cabin='day'][data-mode][data-accent] {
+  --bg: #26323b;
+  --t2: #bccacd;
+  --t3: #9daeb2;
+  --psh: 0 0 0 1px #0a0e11, 0 0 0 2px rgba(200, 225, 230, 0.16), inset 0 0 0 1px rgba(165, 205, 210, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 20px rgba(8, 12, 15, 0.3);
+  --ck-key: linear-gradient(180deg, #35434d, #28343c);
+  --ck-console: linear-gradient(180deg, #202b33, #1c262d);
+  --ck-sky-1: #0a3a68;
+  --ck-sky-2: #2387cc;
+  --ck-earth-1: #8a5120;
+}
+/* The display colour is the accent. */
+:root[data-design='cockpit'][data-mode][data-accent='sage'] { --ac: #3df29b; --acd: #86f7c0; --act: #0d3122; }
+:root[data-design='cockpit'][data-mode][data-accent='slate'] { --ac: #45d6ff; --acd: #93e6ff; --act: #0b2f3d; }
+:root[data-design='cockpit'][data-mode][data-accent='terracotta'] { --ac: #ff9466; --acd: #ffb898; --act: #3c1e12; --ck-caution: #ffd23e; --ms-hold: #ffd23e; --wn: #ff6b7d; --wnt: #3b131a; }
+
+/* Quick and exact, with the small overshoot of a needle coming to rest. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-design='cockpit'] {
+    --m-press: 70ms;
+    --m-hover: 130ms;
+    --m-state: 220ms;
+    --m-move: 300ms;
+    --m-view: 300ms;
+    --m-roll: 300ms;
+    --m-sweep: 900ms;
+    --m-stagger: 45ms;
+    --e-settle: linear(0, 0.064 4.2%, 0.206 8.3%, 0.374 12.5%, 0.537 16.7%, 0.679 20.8%, 0.792 25%, 0.877 29.2%, 0.937 33.3%, 0.977 37.5%, 1.001 41.7%, 1.014 45.8%, 1.019 50%, 1.02 54.2%, 1.018 58.3%, 1.015 62.5%, 1.011 66.7%, 1.008 70.8%, 1.004 79.2%, 1.001 87.5%, 1);
+  }
+}
+:root[data-design='cockpit'] {
+  --m-view-mode: enter;
+  --ms-e-ascent: cubic-bezier(0.6, 0, 0.9, 0.35);
+  /* A needle: off its stop fast, past its mark, back to it. */
+  --ck-needle: linear(0, 0.12 6%, 0.42 14%, 0.76 22%, 0.98 30%, 1.07 37%, 1.08 42%, 1.04 52%, 0.99 62%, 0.985 70%, 1 85%, 1);
+}
+
+/* =====================================================================
+   THE FRAME: the keys down the side, or along the foot of a phone
+   ===================================================================== */
+
+/* Each view is a push-button key set in the console; the lit one is the view you're on, and the light glides from key
+   to key (motion.css). */
+.lp-root[data-design='cockpit'] .rail { background: var(--ck-console); box-shadow: inset -1px 0 0 rgba(165, 205, 210, 0.1), 1px 0 0 #000; }
+.lp-root[data-design='cockpit']:not([data-layout='narrow']) .rail { width: 84px; padding: 14px 10px; gap: 5px; }
+[data-layout='wide'][data-design='cockpit'] .lp-shell { max-width: none; }
+.lp-root[data-design='cockpit']:not([data-layout='narrow']) .rail-btn { width: 64px; height: 54px; }
+.lp-root[data-design='cockpit'] .rail > .rail-btn, .lp-root[data-design='cockpit'] .rail > .rail-btn:is(:hover, .on, .on:hover) { border-radius: var(--r); background: var(--ck-key); box-shadow: 0 0 0 1px #000, var(--ck-lip); }
+.lp-root[data-design='cockpit'] .rail-btn { color: var(--t2); }
+.lp-root[data-design='cockpit'] .rail-btn span { font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+.lp-root[data-design='cockpit'] .rail-btn i { font-size: 19px; }
+.lp-root[data-design='cockpit'] .rail-btn:hover { color: var(--tx); }
+.lp-root[data-design='cockpit'] .rail > .rail-btn:active { box-shadow: 0 0 0 1px #000, inset 0 2px 5px rgba(0, 0, 0, 0.7); }
+.lp-root[data-design='cockpit'] .rail-btn.on { color: var(--acd); text-shadow: 0 0 12px color-mix(in srgb, var(--ac) 70%, transparent); }
+.lp-root[data-design='cockpit'] .rail-btn.on span { font-weight: 700; }
+/* The light goes over the keys, so it's seen crossing the ones between. */
+.lp-root[data-design='cockpit'] .rail > .glide { z-index: 1; border-radius: var(--r); background: linear-gradient(var(--ac) 0 0) 0 50% / 3px calc(100% - 14px) no-repeat, color-mix(in srgb, var(--ac) 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac) 45%, transparent), 0 0 16px -2px color-mix(in srgb, var(--ac) 45%, transparent); }
+.lp-root[data-design='cockpit'] .rail-badge { background: var(--ck-caution); color: #1a1000; border-radius: 3px; text-shadow: none; box-shadow: 0 0 10px color-mix(in srgb, var(--ck-caution) 55%, transparent); }
+.lp-root[data-design='cockpit'] .rail-badge span { font-size: 10px; letter-spacing: 0; }
+/* A short window: lower keys before a scroll. */
+@media (max-height: 790px) {
+  .lp-root[data-design='cockpit']:not([data-layout='narrow']) .rail { gap: 4px; padding-block: 10px; }
+  .lp-root[data-design='cockpit']:not([data-layout='narrow']) .rail-btn { height: 44px; gap: 1px; }
+  .lp-root[data-design='cockpit']:not([data-layout='narrow']) .rail-btn i { font-size: 17px; }
+}
+
+/* The dock: on a phone the keys sit along the foot of the page, in reach of a thumb, and scroll sideways. */
+.lp-root.lp-root[data-layout='narrow'][data-design='cockpit'] .rail.rail {
+  position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 30; height: calc(62px + env(safe-area-inset-bottom, 0px)); padding: 6px 8px env(safe-area-inset-bottom, 0px); gap: 5px; align-items: flex-start;
+  background: var(--ck-console); box-shadow: 0 -1px 0 #000, inset 0 1px 0 rgba(165, 205, 210, 0.14), 0 -12px 24px rgba(0, 0, 0, 0.45);
+}
+.lp-root[data-layout='narrow'][data-design='cockpit'] .rail-btn { width: 60px; height: 50px; }
+.lp-root[data-layout='narrow'][data-design='cockpit'] .rail-btn span { font-size: 9px; }
+.lp-root[data-layout='narrow'][data-design='cockpit'] .rail > .glide { background: linear-gradient(var(--ac) 0 0) 50% 0 / calc(100% - 18px) 3px no-repeat, color-mix(in srgb, var(--ac) 11%, transparent); }
+.lp-root[data-layout='narrow'][data-design='cockpit'] .rail-sep { display: none; }
+
+/* =====================================================================
+   THE PAGE
+   ===================================================================== */
+
+.lp-root[data-design='cockpit']:not([data-layout='narrow']) .lp-shell > .lp-inner { padding: 18px 22px 20px; gap: 14px; }
+.lp-root[data-layout='wide'][data-design='cockpit'] .lp-shell > .lp-inner { padding: 30px 44px 34px; gap: 20px; max-width: 2400px; margin: 0 auto; }
+.lp-root[data-layout='narrow'][data-design='cockpit'] .lp-shell > .lp-inner { padding: 14px 12px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
+[data-design='cockpit'] .lp-grid { gap: 12px; }
+[data-layout='wide'][data-design='cockpit'] .lp-grid { gap: 18px; }
+
+.lp-root[data-design='cockpit']:not([data-layout='narrow']) :is(.topbar, .top-right) { align-items: center; }
+[data-design='cockpit'] .greeting { font-size: 24px; font-weight: 700; line-height: 30px; letter-spacing: 0; }
+/* With a timer running, or many lights, the row takes a second line rather than squeezing the search. */
+.lp-root[data-layout='narrow'][data-design='cockpit'] .top-tools { flex-wrap: wrap; }
+.lp-root[data-layout='narrow'][data-design='cockpit'] .top-tools .search { flex: 1 1 110px; }
+[data-layout='narrow'][data-design='cockpit'] .greeting { font-size: 21px; line-height: 27px; }
+[data-design='cockpit'] .subline { color: var(--t2); font-size: 12.5px; }
+[data-design='cockpit'] .clock { font: 700 26px/1 var(--ck-f-num); letter-spacing: -0.01em; color: var(--acd); text-shadow: 0 0 14px var(--ms-matrix-glow); }
+[data-layout='narrow'][data-design='cockpit'] .clock { font-size: 22px; }
+[data-design='cockpit'] .clock-date { font: 400 11px/16px var(--ck-f-num); letter-spacing: 0.04em; text-transform: uppercase; color: var(--t2); }
+[data-design='cockpit'] .clock-row { align-items: center; }
+[data-design='cockpit'] :is(.cig-btn, .weather) { height: 32px; padding: 0 10px; border-radius: var(--r); background: var(--ck-key); box-shadow: 0 0 0 1px #000, var(--ck-lip); color: var(--tx); font-size: 12.5px; }
+[data-design='cockpit'] .cig-btn.on { background: var(--ck-key); color: var(--ok); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px color-mix(in srgb, var(--ok) 60%, transparent), 0 0 14px -2px color-mix(in srgb, var(--ok) 50%, transparent); }
+[data-design='cockpit'] .cig-btn.warn { background: var(--ck-key); color: var(--ck-caution); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px color-mix(in srgb, var(--ck-caution) 60%, transparent), 0 0 14px -2px color-mix(in srgb, var(--ck-caution) 45%, transparent); }
+[data-design='cockpit'] .weather.on { background: var(--ck-key); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px color-mix(in srgb, var(--ac) 55%, transparent), var(--ms-glow-ac); }
+@media (hover: hover) { [data-design='cockpit'] :is(.cig-btn, .weather):hover { background: var(--ck-key); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px color-mix(in srgb, var(--ac) 55%, transparent), var(--ms-glow-ac); } }
+[data-design='cockpit'] .search input { height: 32px; border-radius: var(--r); background: var(--ck-well); border-color: var(--ln); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6); color: var(--tx); caret-color: var(--ac); }
+[data-design='cockpit'] .search input:focus { border-color: var(--ac); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6), var(--ms-glow-ac); }
+[data-design='cockpit'] .search .ph-magnifying-glass { top: 8px; }
+[data-design='cockpit'] .search .slash { top: 7px; }
+/* The sources' lights (Mission's poll), as square lamps in a slot. */
+[data-design='cockpit'] .sync { width: auto; height: 32px; padding: 0 9px; border-radius: var(--r); background: var(--ck-well); box-shadow: inset 0 0 0 1px var(--ln), inset 0 2px 6px rgba(0, 0, 0, 0.6); }
+[data-design='cockpit'] .sync-lights > .ms-mark { border-radius: 2px; width: 9px; height: 9px; }
+[data-design='cockpit'] .sync-lights > .ms-mark--go { box-shadow: 0 0 7px color-mix(in srgb, var(--ok) 70%, transparent); }
+[data-design='cockpit'] .sync-lights > .ms-mark--scrub { box-shadow: 0 0 9px var(--wn); }
+[data-design='cockpit'] .sync-lights > .ms-mark--standby { border-style: solid; opacity: 0.5; }
+
+/* ---------- Home: what's next along the top, counting down ---------- */
+
+.lp-root[data-design='cockpit'][data-view='home']:not([data-layout='narrow']) .top-right { flex-direction: column; align-items: flex-end; gap: 8px; }
+[data-design='cockpit'] .ms-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: 1px 20px; }
+[data-design='cockpit'] .ms-matrix { grid-area: 1 / 1 / 4 / 2; padding: 11px 14px 10px; border-radius: var(--r-m); background: var(--ck-well); box-shadow: var(--psh); font: 700 34px/1 var(--ms-f-matrix); letter-spacing: -0.01em; color: var(--acd); text-shadow: 0 0 14px var(--ms-matrix-glow); }
+[data-layout='wide'][data-design='cockpit'] .ms-matrix { font-size: 44px; }
+[data-design='cockpit'] .ms-matrix::before { left: 14px; top: 11px; }
+[data-design='cockpit'] .ms-cell { animation-duration: 140ms; }
+[data-design='cockpit'] :is(.ms-hero--soon, .ms-hero--now) .ms-matrix { color: var(--ms-ignition-ink); text-shadow: 0 0 14px var(--ms-ignition-glow); }
+[data-design='cockpit'] :is(.ms-hero-label, .ms-hero-what, .ms-hero-sub) { grid-column: 2; }
+[data-design='cockpit'] .ms-hero-label { font: 700 10.5px/14px var(--f-ui); letter-spacing: 0.12em; color: var(--ms-ignition-ink); }
+[data-design='cockpit'] .ms-hero-what { font: 700 18px/23px var(--f-ui); }
+[data-design='cockpit'] .ms-hero-sub { font-size: 12.5px; }
+[data-design='cockpit'] .ms-live { border-radius: 3px; font: 700 10px/14px var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+/* On a phone: what's next over its clock. */
+.lp-root[data-layout='narrow'][data-design='cockpit'] .top-left { width: 100%; }
+.lp-root[data-layout='narrow'][data-design='cockpit'] .ms-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.lp-root[data-layout='narrow'][data-design='cockpit'] .ms-matrix { order: 4; margin-top: 8px; font-size: clamp(28px, 10vw, 40px); }
+
+/* =====================================================================
+   DISPLAYS: panels, placards, keys
+   ===================================================================== */
+
+[data-design='cockpit'] .panel { position: relative; background: linear-gradient(180deg, #10161b, #0b1014 60%); }
+[data-design='cockpit'] .panel .panel { background: color-mix(in srgb, var(--rz) 60%, transparent); }
+[data-layout='wide'][data-design='cockpit'] .panel { padding: 22px 16px; }
+/* A placard: engraved capitals behind a small lit mark. */
+[data-design='cockpit'] .panel-title { font: 700 11.5px/16px var(--f-ui) !important; /* over the size a few titles carry inline */ letter-spacing: 0.13em; text-transform: uppercase; color: var(--t2); }
+[data-design='cockpit'] .panel-title::before { content: ''; display: inline-block; width: 3px; height: 10px; margin-right: 8px; border-radius: 1px; background: var(--ac); box-shadow: 0 0 8px var(--ac); }
+[data-design='cockpit'] .panel-head { align-items: center; }
+[data-design='cockpit'] :is(.section-toggle .label, .task-group-label, .sec-label, .drawer-label) { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+/* Pointing at a display locks on to it: four corners close in round it. */
+@media (hover: hover) {
+  [data-design='cockpit'] .lp-inner > main .panel:not(.panel .panel)::after {
+    content: ''; position: absolute; inset: 5px; z-index: 3; pointer-events: none; opacity: 0; scale: 1.015;
+    background:
+      linear-gradient(var(--ac) 0 0) 0 0 / 12px 1.5px, linear-gradient(var(--ac) 0 0) 0 0 / 1.5px 12px,
+      linear-gradient(var(--ac) 0 0) 100% 0 / 12px 1.5px, linear-gradient(var(--ac) 0 0) 100% 0 / 1.5px 12px,
+      linear-gradient(var(--ac) 0 0) 0 100% / 12px 1.5px, linear-gradient(var(--ac) 0 0) 0 100% / 1.5px 12px,
+      linear-gradient(var(--ac) 0 0) 100% 100% / 12px 1.5px, linear-gradient(var(--ac) 0 0) 100% 100% / 1.5px 12px;
+    background-repeat: no-repeat;
+    transition: opacity var(--m-hover) var(--e-out), scale var(--m-move) var(--e-settle);
+  }
+  [data-design='cockpit'] .lp-inner > main .panel:not(.panel .panel):hover::after { opacity: 0.75; scale: 1; }
+}
+
+/* Figures are read off a display: bold, level digits. */
+[data-design='cockpit'] .serif:not(.greeting, .clock) { font-weight: 700; letter-spacing: -0.01em; }
+[data-design='cockpit'] .key-figure { background: var(--ck-well); box-shadow: inset 0 0 0 1px var(--ln); }
+[data-design='cockpit'] .key-figure-value { font: 700 17px/1.25 var(--ck-f-num); letter-spacing: -0.02em; color: var(--acd); text-shadow: 0 0 12px var(--ms-matrix-glow); }
+[data-design='cockpit'] .key-figure-value.warn { color: var(--wn); }
+[data-design='cockpit'] .key-figure-label { font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; }
+
+/* Keys. The one to press is lit; a press goes in. */
+[data-design='cockpit'] .btn { font-weight: 700; letter-spacing: 0.01em; }
+[data-design='cockpit'] .btn-primary { background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 88%, #fff), var(--ac)); box-shadow: 0 0 0 1px #000, 0 0 14px -3px var(--ac); }
+[data-design='cockpit'] .btn-secondary { border-color: rgba(165, 205, 210, 0.2); background: var(--ck-key); }
+@media (hover: hover) {
+  [data-design='cockpit'] .btn-primary:hover:not(:disabled):not(.disabled) { filter: none; box-shadow: 0 0 0 1px #000, 0 0 22px -1px var(--ac); }
+  [data-design='cockpit'] .btn-secondary:hover:not(:disabled):not(.disabled) { background: var(--ck-key); border-color: var(--ac); box-shadow: var(--ms-glow-ac); }
+}
+[data-design='cockpit'] .chip { border-radius: 3px; letter-spacing: 0.02em; }
+[data-design='cockpit'] .chip-accent { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac) 40%, transparent); }
+[data-design='cockpit'] .chip-warn { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wn) 45%, transparent); }
+[data-design='cockpit'] .kbd:not(.on-accent) { background: var(--ck-key); }
+[data-design='cockpit'] .input { background: var(--ck-well); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5); }
+[data-design='cockpit'] .input:focus { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5), 0 0 0 3px color-mix(in srgb, var(--ac) 20%, transparent); }
+[data-design='cockpit'] .switch { border-radius: 4px; }
+[data-design='cockpit'] .switch span { border-radius: 3px; }
+[data-design='cockpit'] .switch.on { box-shadow: 0 0 12px -2px var(--ac); }
+/* Softkeys: the tab you're on has a light along its foot. */
+[data-design='cockpit'] .tab { padding: 4px 10px; }
+[data-design='cockpit'] .tab.active { color: var(--acd); }
+[data-design='cockpit'] :is(.tabs, .note-tabs) > .glide { border-radius: var(--r-s); background: linear-gradient(var(--ac) 0 0) 50% 100% / calc(100% - 12px) 2px no-repeat, var(--act); }
+[data-design='cockpit'] :is(.segmented, .seg) > .glide { background: var(--act); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac) 55%, transparent); }
+[data-design='cockpit'] .palette-list > .glide { box-shadow: inset 3px 0 0 var(--ac), 0 0 16px -8px var(--ac); }
+
+/* Meters are rows of lit segments, and charts are traces on a display. */
+[data-design='cockpit'] :is(.tr-fill, .disk-bar > *, .cat-track > span, .ln-track > span, .acct-bar > span, .dl-bar > span, .cd-bar > span) { border-radius: 0; -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
+[data-design='cockpit'] :is(.tr-track, .disk-bar, .cat-track, .ln-track, .acct-bar, .dl-bar) { border-radius: 1px; background: repeating-linear-gradient(90deg, rgba(165, 205, 210, 0.12) 0 6px, transparent 6px 8px); }
+[data-design='cockpit'] .lp-inner > main svg :is(path, polyline)[fill='none'][stroke='var(--ac)'] { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ac) 65%, transparent)); }
+/* Nothing on the deck is a pill. */
+[data-design='cockpit'] :is(.dg-option, .dg-pill, .topic-chip, .topic-chip button, .acct-chip, .ent-acct, .ent-inv, .note-filter, .mc-diag, .mc-job, .explain, .day-rel.now, .cal-day.today .cal-n, .tab-count) { border-radius: 3px; }
+
+/* An empty state's drawing (EmptyArt.tsx): Cockpit's own, in place of Mission's pad. */
+[data-design='cockpit'] .ms-empty-art.ms-empty-art { display: none; }
+[data-design='cockpit'] .ck-empty-art { display: block; flex: none; width: 64px; height: 64px; }
+[data-design='cockpit'] :not(.empty, .nac-empty, .mc-empty) > .ck-empty-art { margin: 16px 10px 0; }
+[data-design='cockpit'] :is(.nac-empty, .mc-empty) > .ck-empty-art { margin-bottom: 6px; }
+.ck-ea-case { fill: #0a0f13; stroke: rgba(165, 205, 210, 0.3); stroke-width: 1.5; }
+.ck-ea-ring { fill: none; stroke: var(--t3); stroke-width: 1.2; }
+.ck-ea-earth { fill: color-mix(in srgb, var(--ck-earth-1) 70%, #000); }
+.ck-ea-wings { fill: none; stroke: var(--ms-hold); stroke-width: 2.2; }
+.ck-empty-art--away :is(.ck-ea-earth) { fill: #12191e; }
+.ck-empty-art--away .ck-ea-ring { stroke-dasharray: 3 3; }
+.ck-ea-flag { fill: var(--wn); }
+.ck-ea-off { fill: #160403; font: 700 8px/1 var(--ck-f-num); letter-spacing: 0.04em; }
+.ck-ea-cross { stroke: var(--wn); stroke-width: 2.4; }
+
+/* The event that's on, or next, is the leg you're flying: magenta. */
+[data-design='cockpit'] .event.focus { background: var(--ms-ignition-soft); box-shadow: inset 2px 0 0 var(--ms-ignition), inset 0 0 0 1px color-mix(in srgb, var(--ms-ignition) 30%, transparent); }
+[data-design='cockpit'] .event.focus .event-label { color: var(--ms-ignition-ink); }
+[data-design='cockpit'] .event.now::after { background: linear-gradient(to right, var(--ms-ignition) var(--through), color-mix(in srgb, var(--ms-ignition) 20%, transparent) var(--through)); }
+[data-design='cockpit'] .event-time { font-family: var(--ck-f-num); font-size: 12px; }
+[data-design='cockpit'] .event-time .end { font-size: 11px; }
+[data-design='cockpit'] .check.on { box-shadow: 0 0 8px -1px var(--ac); }
+
+/* The photo is a camera's picture on a display. */
+[data-design='cockpit'] .photo-panel { border-radius: var(--r-p); box-shadow: 0 0 0 1px #000, 0 0 0 2px rgba(165, 205, 210, 0.12); }
+[data-design='cockpit'] .photo-panel::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(165, 205, 210, 0.16), inset 0 0 50px rgba(0, 0, 0, 0.5); }
+
+/* What floats is a display pulled forward. */
+[data-design='cockpit'] :is(.popover, .drawer) { background: var(--pop); }
+[data-design='cockpit'] .drawer { box-shadow: var(--sh), inset 2px 0 0 color-mix(in srgb, var(--ac) 45%, transparent); }
+[data-design='cockpit'] .drawer-title { font-weight: 700; }
+/* A message reads like one on the alerting display. */
+[data-design='cockpit'] .toast { background: var(--ck-well); color: var(--tx); box-shadow: var(--sh), inset 3px 0 0 var(--ac); }
+
+/* =====================================================================
+   INSTRUMENTS (components/cockpit/Instruments.tsx)
+   ===================================================================== */
+
+.ck { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.lp-root:not([data-layout='narrow']) .ck { container: ck / size; }
+[data-layout='wide'] .ck { gap: 18px; }
+
+/* ---------- the primary display ---------- */
+
+.ck-pfd { position: relative; flex: 1 1 0; min-height: 150px; display: grid; grid-template: 'time horizon temp' minmax(0, 1fr) 'days days days' 42px / 68px minmax(0, 1fr) 68px; gap: 6px; padding: 8px; border-radius: var(--r-p); background: var(--ck-well); box-shadow: var(--psh); overflow: hidden; }
+.ck-pfd[data-notemp] { grid-template: 'time horizon' minmax(0, 1fr) 'days days' 42px / 68px minmax(0, 1fr); }
+[data-layout='narrow'] .ck-pfd { flex: none; height: 330px; grid-template-columns: 58px minmax(0, 1fr) 58px; }
+[data-layout='narrow'] .ck-pfd[data-notemp] { grid-template-columns: 58px minmax(0, 1fr); }
+
+.ck-horizon { grid-area: horizon; position: relative; overflow: hidden; border-radius: 5px; background: var(--ck-sky-1); isolation: isolate; container: ck-hz / size; }
+.ck-horizon::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(165, 205, 210, 0.16), inset 0 0 40px rgba(0, 0, 0, 0.55); }
+/* The ball: sky above its middle, earth below, big enough that its edges never show. It drops as the sun climbs. Its
+   scale fits the glass (--deg is one degree), so straight overhead still leaves a sliver of earth, as the real ones do. */
+.ck-ball {
+  --deg: calc(42cqh / 90);
+  position: absolute; left: 50%; top: 50%; width: 260%; height: 2000px; margin: -1000px 0 0 -130%;
+  background: linear-gradient(180deg, var(--ck-sky-1) calc(50% - 330px), var(--ck-sky-2) 50%);
+  transform: rotate(var(--bank, 0deg)) translateY(calc(var(--pitch, 0) * var(--deg)));
+  transition: transform 700ms var(--e-out);
+}
+.ck-ground { position: absolute; left: 0; right: 0; top: 50%; bottom: 0; background: linear-gradient(180deg, var(--ck-earth-1), var(--ck-earth-2) 280px); box-shadow: 0 -1px 0 #eafaff, 0 0 22px 2px rgba(150, 225, 255, 0.45); }
+.ck-rung { position: absolute; left: 50%; top: calc(50% - var(--d) * var(--deg)); width: 34px; height: 1px; margin-left: -17px; background: rgba(255, 255, 255, 0.6); }
+.ck-rung.big { width: 84px; margin-left: -42px; background: rgba(255, 255, 255, 0.85); }
+.ck-rung.big::before, .ck-rung.big::after { content: attr(data-d); position: absolute; top: -6px; color: rgba(255, 255, 255, 0.9); font: 700 11px/13px var(--ck-f-num); }
+@container ck-hz (max-width: 270px) { .ck-rung { width: 22px; margin-left: -11px; } .ck-rung.big { width: 52px; margin-left: -26px; } }
+.ck-rung.big::before { right: calc(100% + 7px); }
+.ck-rung.big::after { left: calc(100% + 7px); }
+.ck-bank { position: absolute; left: 50%; top: 50%; z-index: 2; height: min(96%, 320px); max-width: 96%; aspect-ratio: 1; translate: -50% -50%; fill: none; stroke: rgba(255, 255, 255, 0.8); stroke-width: 1.4; }
+.ck-bank-arc { stroke: rgba(255, 255, 255, 0.35); }
+.ck-bank .ck-bank-zero { fill: #fff; stroke: none; }
+.ck-bank .ck-bank-sky { fill: var(--ms-hold); stroke: none; transform-origin: 100px 100px; transform: rotate(var(--bank, 0deg)); transition: transform 700ms var(--e-out); }
+.ck-plane { position: absolute; left: 50%; top: 50%; z-index: 2; width: min(92%, 330px); translate: -50% -50%; overflow: visible; fill: #07090c; stroke: var(--ms-hold); stroke-width: 1.5; filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.7)); }
+.ck-note { position: absolute; z-index: 4; top: 8px; padding: 3px 7px; border-radius: 3px; background: rgba(4, 8, 11, 0.76); color: #c6d6d8; font: 400 10.5px/14px var(--ck-f-num); letter-spacing: 0.04em; }
+.ck-note b { color: #fff; }
+.ck-note--sun { left: 8px; }
+.ck-note--set { right: 8px; }
+
+/* Tapes: the scale runs past a window that stays. */
+.ck-tape { position: relative; overflow: hidden; border-radius: 5px; background: linear-gradient(180deg, #0a0f13, #131a1f 50%, #0a0f13); box-shadow: inset 0 0 0 1px var(--ln); }
+.ck-tape--time { grid-area: time; }
+.ck-tape--temp { grid-area: temp; }
+.ck-strip { position: absolute; left: 0; right: 0; top: 50%; height: 0; transition: transform 900ms var(--ck-needle); }
+.ck-tick { position: absolute; right: 0; width: 7px; height: 1px; background: rgba(220, 235, 238, 0.5); color: var(--t2); font: 400 12px/1px var(--ck-f-num); }
+.ck-tick--big { width: 12px; background: rgba(220, 235, 238, 0.85); text-indent: -21px; white-space: nowrap; }
+.ck-tape--temp .ck-tick { right: auto; left: 0; }
+.ck-tape--temp .ck-tick--big { text-indent: 19px; }
+/* Today's events, along the tape's edge; what's on or next is the active leg. */
+.ck-slot { position: absolute; left: 5px; width: 6px; border-radius: 2px; background: color-mix(in srgb, var(--ac) 42%, transparent); }
+.ck-slot.on { background: var(--ms-ignition); box-shadow: 0 0 10px var(--ms-ignition-glow); }
+.ck-range { position: absolute; right: 6px; width: 5px; border-radius: 2px; background: linear-gradient(180deg, var(--ms-hold), color-mix(in srgb, #45d6ff 80%, transparent)); opacity: 0.75; }
+.ck-window { position: absolute; left: 3px; right: 3px; top: 50%; z-index: 1; height: 30px; margin-top: -15px; display: grid; place-items: center; border-radius: 3px; background: #020304; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 70%, transparent), 0 0 14px -2px color-mix(in srgb, var(--ac) 50%, transparent); color: var(--acd); font: 700 16px/30px var(--ck-f-num); letter-spacing: -0.03em; text-shadow: 0 0 10px var(--ms-matrix-glow); }
+.ck-placard { position: absolute; left: 0; right: 0; top: 0; z-index: 1; padding: 4px 0 8px; text-align: center; background: linear-gradient(180deg, #0a0f13 80%, transparent); color: var(--t2); font: 700 9.5px/12px var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; }
+[data-layout='narrow'] .ck-window { font-size: 14px; }
+/* An instrument with no signal says so across its face. */
+.ck-tape--off { display: grid; place-items: center; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--wn) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(to bottom right, transparent calc(50% - 1px), var(--wn) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), #0a0f13; }
+.ck-flag { padding: 3px 6px; background: #020304; box-shadow: inset 0 0 0 1px var(--wn); color: var(--wn); font: 700 11px/14px var(--ck-f-num); }
+
+/* The days, as a heading tape. */
+.ck-days { grid-area: days; display: flex; gap: 6px; min-width: 0; }
+.ck-days-tape { position: relative; flex: 1; min-width: 0; overflow: hidden; border-radius: 5px; background: linear-gradient(90deg, #0a0f13, #131a1f 50%, #0a0f13); box-shadow: inset 0 0 0 1px var(--ln); }
+.ck-days-tape .ck-strip { left: 50%; right: auto; top: 0; width: 0; height: 100%; }
+.ck-day { position: absolute; top: 0; bottom: 0; padding-top: 13px; border-left: 1px solid rgba(220, 235, 238, 0.28); text-align: center; white-space: nowrap; color: var(--t3); font: 400 11px/16px var(--ck-f-num); text-transform: uppercase; }
+.ck-day b { color: var(--t2); }
+.ck-day em { position: absolute; left: 4px; top: 2px; color: var(--t2); font: 700 8.5px/10px var(--f-ui); letter-spacing: 0.08em; }
+.ck-day.on, .ck-day.on b { color: var(--tx); }
+.ck-bug { position: absolute; bottom: 0; width: 14px; height: 7px; margin-left: -7px; background: var(--ms-ignition); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.ck-lubber { position: absolute; left: 50%; top: 0; width: 12px; height: 8px; margin-left: -6px; background: var(--ms-hold); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.ck-next { flex: 0 1 auto; max-width: 46%; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 0 11px; border: 0; border-radius: 5px; background: var(--ck-key); box-shadow: 0 0 0 1px #000, var(--ck-lip); color: var(--tx); font: 400 12px/16px var(--f-ui); cursor: pointer; }
+.ck-next span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ck-next b { color: var(--ms-ignition-ink); font: 700 13px/1 var(--ck-f-num); text-shadow: 0 0 10px var(--ms-ignition-glow); }
+
+/* ---------- the round gauges ---------- */
+
+.ck-dials { flex: none; display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 12px; }
+[data-layout='narrow'] .ck-dials { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ck-dial { position: relative; min-width: 0; padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; border: 0; border-radius: var(--r-p); background: radial-gradient(90% 90% at 50% 40%, #141b20, #080c0f 75%); box-shadow: var(--psh); color: var(--t2); font: inherit; --tone: var(--ac); }
+button.ck-dial { cursor: pointer; }
+:is(.ck-dial, .ck-lamp)[data-tone='ok'], .ck-ok { --tone: var(--ok); }
+:is(.ck-dial, .ck-lamp)[data-tone='caution'], .ck-caution { --tone: var(--ck-caution); }
+:is(.ck-dial, .ck-lamp)[data-tone='warning'], .ck-warning { --tone: var(--wn); }
+.ck-dial svg { display: block; width: 100%; max-width: 132px; overflow: visible; }
+.ck-dial-track { fill: none; stroke: rgba(165, 205, 210, 0.16); stroke-width: 3; }
+.ck-band { fill: none; stroke: var(--tone); stroke-width: 3; opacity: 0.85; }
+.ck-dial-tick { stroke: rgba(220, 235, 238, 0.42); stroke-width: 1; }
+.ck-dial-tick.big { stroke: rgba(235, 245, 247, 0.9); stroke-width: 1.8; }
+.ck-dial-bug { fill: var(--ms-ignition); }
+.ck-needle { transform-origin: 60px 60px; transform: rotate(var(--a, -120deg)); transition: transform 1100ms var(--ck-needle); fill: var(--tone); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tone) 70%, transparent)); }
+.ck-hub { fill: #1b242a; stroke: rgba(165, 205, 210, 0.28); stroke-width: 1; }
+.ck-dial-fig { margin-top: -26px; padding: 1px 8px; border-radius: 3px; background: #020304; box-shadow: inset 0 0 0 1px var(--ln); color: var(--tx); font: 700 17px/21px var(--ck-f-num); letter-spacing: -0.02em; }
+.ck-dial-name { margin-top: 5px; font: 700 10.5px/13px var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tx); }
+.ck-dial-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 15px; color: var(--t2); }
+
+/* ---------- the warning panel ---------- */
+
+.ck-lamps { flex: none; display: flex; gap: 6px; padding: 6px; border-radius: var(--r-p); background: var(--ck-well); box-shadow: var(--psh); }
+.ck-lamp { flex: 1 1 0; min-width: 0; height: 30px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 4px; border: 0; border-radius: 3px; background: #0e1317; box-shadow: inset 0 0 0 1px rgba(165, 205, 210, 0.1); color: var(--t3); font: 700 10px/1 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.ck-lamp span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 14px; }
+.ck-lamp b { flex: none; font: 700 12px/1 var(--ck-f-num); letter-spacing: 0; text-transform: none; }
+.ck-lamp[data-tone] { background: color-mix(in srgb, var(--tone) 17%, #05080a); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 65%, transparent), 0 0 16px -5px var(--tone); color: var(--tone); text-shadow: 0 0 9px color-mix(in srgb, var(--tone) 55%, transparent); }
+[data-layout='narrow'] .ck-lamps { flex-wrap: wrap; }
+[data-layout='narrow'] .ck-lamp { flex: 1 1 30%; height: 40px; }
+
+:is(button.ck-dial, .ck-next, .ck-lamp) { translate: 0 0; transition: translate var(--m-move) var(--e-settle), box-shadow var(--m-hover) var(--e-out), color var(--m-hover) var(--e-out), background-color var(--m-state) var(--e-out); }
+:is(button.ck-dial, .ck-next, .ck-lamp):active { translate: 0 var(--m-press-y); transition-duration: var(--m-press); }
+@media (hover: hover) {
+  :is(button.ck-dial, .ck-next, .ck-lamp):hover { box-shadow: 0 0 0 1px #000, inset 0 0 0 1px color-mix(in srgb, var(--ac) 60%, transparent), var(--ms-glow-ac); }
+  .ck-lamp:not([data-tone]):hover { color: var(--tx); }
+}
+
+/* Less height: the gauges lose their captions, then shrink, then go, so the horizon keeps its room. */
+@container ck (max-height: 560px) {
+  .ck-dial { padding-block: 8px 6px; }
+  .ck-dial-sub { display: none; }
+  .ck-dial svg { max-width: 104px; }
+  .ck-dial-fig { margin-top: -22px; font-size: 15px; line-height: 19px; }
+}
+@container ck (max-height: 440px) {
+  .ck-dial svg { max-width: 78px; }
+  .ck-dial-fig { margin-top: -17px; font-size: 13px; line-height: 17px; }
+  .ck-dial-name { margin-top: 3px; }
+  .ck-bank { display: none; }
+}
+@container ck (max-height: 350px) { .ck-dials { display: none; } }
+/* Less width: the tapes and the gauges give up theirs first. */
+@container ck (max-width: 420px) {
+  .ck-pfd { grid-template-columns: 56px minmax(0, 1fr) 56px; }
+  .ck-pfd[data-notemp] { grid-template-columns: 56px minmax(0, 1fr); }
+  .ck-window { font-size: 14px; }
+  .ck-dials { gap: 8px; }
+  .ck-dial-fig { margin-top: -18px; font-size: 13px; line-height: 17px; padding-inline: 5px; }
+  .ck-dial-name { font-size: 9.5px; letter-spacing: 0.08em; }
+  .ck-note--set { display: none; }
+  .ck-lamps { gap: 4px; padding: 5px; }
+  .ck-lamp { gap: 4px; font-size: 9px; letter-spacing: 0.02em; }
+  .ck-lamp b { font-size: 11px; }
+}
+
+/* =====================================================================
+   POWER ON
+   As the app opens, the instruments test themselves, once: the needles run to full scale and back to their reading,
+   the horizon rolls level, the tapes run up, and every warning light comes on before going out.
+   ===================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-design='cockpit'].lp-opening .ck-needle { animation: ckSweep 1500ms var(--e-io) 250ms backwards; }
+  :root[data-design='cockpit'].lp-opening .ck-ball { animation: ckLevel 1500ms var(--e-settle) 150ms backwards; }
+  :root[data-design='cockpit'].lp-opening .ck-tape .ck-strip { animation: ckRunUp 1400ms var(--e-out) 150ms backwards; }
+  :root[data-design='cockpit'].lp-opening .ck-days-tape .ck-strip { animation: ckRunAlong 1400ms var(--e-out) 150ms backwards; }
+  :root[data-design='cockpit'].lp-opening .ck-lamp { animation: ckLampTest 1300ms linear backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+  :root[data-design='cockpit'].lp-opening .sync-lights > i { animation: msReport 420ms var(--e-settle) both; animation-delay: calc(400ms + var(--i, 0) * 90ms); }
+  :root[data-design='cockpit'].lp-opening :is(.lp-grid, .lp-inner > main:not(.lp-grid)) > * { animation: ckPowerUp 520ms var(--e-out) backwards; animation-delay: calc(80ms + var(--m-stagger) * var(--i, 0)); }
+  /* A new view's displays come up together, without the test. */
+  :root[data-design='cockpit'][data-entering] .lp-inner > main :is(.panel, .photo-panel, .ck):not(.panel .panel, .dg-card[data-new]) { animation: ckPowerUp var(--m-view) var(--e-out) backwards; }
+  /* A light that comes on while you're here blinks twice, then holds. */
+  .ck-lamp[data-lit] { animation: ckAttention 1s steps(1, end); }
+}
+@keyframes ckSweep { 0% { transform: rotate(-120deg); } 46%, 56% { transform: rotate(120deg); } }
+@keyframes ckLevel { from { transform: rotate(-24deg) translateY(120px); } }
+@keyframes ckRunUp { from { transform: translateY(-220px); } }
+@keyframes ckRunAlong { from { transform: translateX(320px); } }
+@keyframes ckLampTest { 0%, 60% { background-color: color-mix(in srgb, var(--ck-caution) 70%, #05080a); color: #1a1000; text-shadow: none; box-shadow: 0 0 18px -3px var(--ck-caution); } }
+@keyframes ckPowerUp { 0% { opacity: 0; filter: brightness(2.2); } 55% { opacity: 1; filter: brightness(1.35); } }
+@keyframes ckAttention { 0%, 50% { opacity: 1; } 25%, 75% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .ck-ball, .ck-bank .ck-bank-sky, .ck-strip, .ck-needle { transition: none; }
+}

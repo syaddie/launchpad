@@ -1,4 +1,4 @@
-/* MISSION, the default layout: the page is a launch site (docs/mission-layout.md). A sky that follows the hour and
+/* MISSION, the launch-site layout: the page is a launch site (docs/mission-layout.md). A sky that follows the hour and
    the weather stands behind everything (components/mission/Scene.tsx draws it), the day climbs across it, a launch
    clock counts to what's next (Hero.tsx), and the panels are glass on the ground. Loaded last, after motion.css, so its
    own motion has the last word; everything is under [data-design='mission'] except the few pieces at the top that
@@ -6,7 +6,7 @@
 
 /* ---------- pieces only Mission shows ---------- */
 
-.sync-lights, .ms-brand, .ms-empty-art, .sync-line--ms, .toast-count { display: none; }
+.sync-lights, .ms-brand, .ms-empty-art, .ck-empty-art, .sync-line--ms, .toast-count { display: none; }
 
 /* ---------- Settings › Layout ---------- */
 
@@ -481,9 +481,9 @@
 [data-design='mission'] .search .slash { right: 14px; top: 9px; }
 
 /* The poll: a light for each source of data, in its state, in place of the one dot. A shape as well as a colour. */
-[data-design='mission'] .sync { width: auto; padding: 0 4px 0 6px; }
-[data-design='mission'] .sync-dot { display: none; }
-[data-design='mission'] .sync-lights { display: inline-flex; align-items: center; gap: 5px; }
+:is([data-design='mission'], [data-design='cockpit']) .sync { width: auto; padding: 0 4px 0 6px; }
+:is([data-design='mission'], [data-design='cockpit']) .sync-dot { display: none; }
+:is([data-design='mission'], [data-design='cockpit']) .sync-lights { display: inline-flex; align-items: center; gap: 5px; }
 .ms-mark { flex: none; display: block; width: 10px; height: 10px; border: 2px solid currentColor; border-radius: 50%; }
 .ms-mark--go { color: var(--ok); background: currentColor; }
 .ms-mark--hold { color: var(--ms-hold); background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
@@ -558,12 +558,12 @@
 /* A message with an Undo counts down: the line along its foot is a row of five dots, going out one by one from the right
    like lights losing signal, the last as the message goes (T-5 to T-0). Pointing at it holds them, as it holds the
    message (useToast). */
-[data-design='mission'] .toast[data-life]::after { display: none; }
-[data-design='mission'] .toast-count { position: absolute; left: 50%; bottom: 4px; display: flex; gap: 5px; translate: -50% 0; pointer-events: none; }
-[data-design='mission'] .toast-count > i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0.8; animation: msLightOut var(--m-state) var(--e-in) both; animation-delay: calc(var(--toast-life, 6s) * (5 - var(--i, 0)) / 5 - var(--m-state)); }
-[data-design='mission'] .toast[data-life]:hover .toast-count > i { animation-play-state: paused; }
+:is([data-design='mission'], [data-design='cockpit']) .toast[data-life]::after { display: none; }
+:is([data-design='mission'], [data-design='cockpit']) .toast-count { position: absolute; left: 50%; bottom: 4px; display: flex; gap: 5px; translate: -50% 0; pointer-events: none; }
+:is([data-design='mission'], [data-design='cockpit']) .toast-count > i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0.8; animation: msLightOut var(--m-state) var(--e-in) both; animation-delay: calc(var(--toast-life, 6s) * (5 - var(--i, 0)) / 5 - var(--m-state)); }
+:is([data-design='mission'], [data-design='cockpit']) .toast[data-life]:hover .toast-count > i { animation-play-state: paused; }
 /* Gone early (Undo, or another message): the dots go with it rather than keep it waiting for their count. */
-[data-design='mission'] [data-leaving] .toast-count { display: none; }
+:is([data-design='mission'], [data-design='cockpit']) [data-leaving] .toast-count { display: none; }
 
 /* Controls. One primary action is blue with a highlight along its top, and lights under the pointer. */
 [data-design='mission'] :is(.btn, .join) { border-radius: var(--r); }
@@ -576,11 +576,11 @@
 [data-design='mission'] .event.focus { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac) 40%, transparent); }
 /* A box ticked sends out one ring of light as its tick lands: only one ticked by hand (tickMarks.ts marks it), not the
    ones already ticked as they come into view (the app opening, another notepad, another view). */
-[data-design='mission'] .check.on[data-ticked] { animation: msTickFlare 700ms var(--e-out); }
+:is([data-design='mission'], [data-design='cockpit']) .check.on[data-ticked] { animation: msTickFlare 700ms var(--e-out); }
 /* A line ticked in a notepad dims as that light fades, rather than before it, so the ring goes out at full strength.
    (Its inline opacity is where it settles.) */
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .note-line:has(> .check.on[data-ticked]) { animation: msTickDim 700ms var(--e-out); }
+  :is([data-design='mission'], [data-design='cockpit']) .note-line:has(> .check.on[data-ticked]) { animation: msTickDim 700ms var(--e-out); }
 }
 @keyframes msTickDim { from { opacity: 1; } }
 @keyframes msTickFlare { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
@@ -597,7 +597,7 @@
 @keyframes msStripIn { from { opacity: 0; translate: 0 -14px; } }
 :root[data-design='mission'][data-layout='narrow'].lp-opening .rail { animation-name: msDockIn; animation-delay: 240ms; }
 @keyframes msDockIn { from { opacity: 0; translate: 0 24px; } }
-:root[data-design='mission'].lp-opening .sync-lights > i { animation: msReport 420ms var(--e-settle) both; animation-delay: calc(500ms + var(--i, 0) * 120ms); }
+:root:is([data-design='mission'], [data-design='cockpit']).lp-opening .sync-lights > i { animation: msReport 420ms var(--e-settle) both; animation-delay: calc(500ms + var(--i, 0) * 120ms); }
 @keyframes msReport { from { scale: 0.4; opacity: 0.2; filter: grayscale(1); } }
 :root[data-design='mission'].lp-opening .ms-fp-flown { stroke-dasharray: 1; animation: msDrawOn 900ms var(--e-io) 200ms both; }
 @keyframes msDrawOn { from { stroke-dasharray: 0 1; } }
@@ -617,25 +617,25 @@
    like a radar's, and each day (each cell, `lp-scan-cell`) lights as the beam passes it, then cools. The period's name
    relights letter by letter from the same side, the way the launch clock's dots do. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .lp-scan { --sweep-ease: linear; }
-  [data-design='mission'] .cal-scan::after { width: 2px; background: linear-gradient(180deg, transparent, var(--ac) 10%, var(--ac) 90%, transparent); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--ac) 70%, transparent), 0 0 30px 5px color-mix(in srgb, var(--ac) 26%, transparent); }
-  [data-design='mission'] .cal-scan::before { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: min(160px, 34%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ac) 16%, transparent)); }
-  [data-design='mission'] .cal-sweep[data-step='prev'] > .cal-scan::before { right: auto; left: 0; background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--ac) 16%, transparent)); }
+  :is([data-design='mission'], [data-design='cockpit']) .lp-scan { --sweep-ease: linear; }
+  :is([data-design='mission'], [data-design='cockpit']) .cal-scan::after { width: 2px; background: linear-gradient(180deg, transparent, var(--ac) 10%, var(--ac) 90%, transparent); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--ac) 70%, transparent), 0 0 30px 5px color-mix(in srgb, var(--ac) 26%, transparent); }
+  :is([data-design='mission'], [data-design='cockpit']) .cal-scan::before { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: min(160px, 34%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ac) 16%, transparent)); }
+  :is([data-design='mission'], [data-design='cockpit']) .cal-sweep[data-step='prev'] > .cal-scan::before { right: auto; left: 0; background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--ac) 16%, transparent)); }
   /* --x is where the cell's middle is across the grid (periodMotion.ts): it lights as the beam reaches it. */
-  [data-design='mission'] [data-arrive] .lp-scan-grid:not(.cal-copy) .lp-scan-cell { animation: msDayLit calc(var(--sweep) * 1.5) var(--e-out) both; animation-delay: calc(var(--sweep) * var(--x, 0)); }
-  [data-design='mission'] [data-arrive='prev'] .lp-scan-grid:not(.cal-copy) .lp-scan-cell { animation-delay: calc(var(--sweep) * (1 - var(--x, 0))); }
+  :is([data-design='mission'], [data-design='cockpit']) [data-arrive] .lp-scan-grid:not(.cal-copy) .lp-scan-cell { animation: msDayLit calc(var(--sweep) * 1.5) var(--e-out) both; animation-delay: calc(var(--sweep) * var(--x, 0)); }
+  :is([data-design='mission'], [data-design='cockpit']) [data-arrive='prev'] .lp-scan-grid:not(.cal-copy) .lp-scan-cell { animation-delay: calc(var(--sweep) * (1 - var(--x, 0))); }
   /* --i is each letter's place and --n how many there are (Glyphs in Motion.tsx). */
-  [data-design='mission'] [data-arrive] .lp-period-label { animation: none; }
-  [data-design='mission'] [data-arrive] .lp-glyphs > span { animation: msRelight 260ms steps(3, end) both, msGlyphGlow 720ms var(--e-out) both; animation-delay: calc(var(--i) * 26ms); }
-  [data-design='mission'] [data-arrive='prev'] .lp-glyphs > span { animation-delay: calc((var(--n) - 1 - var(--i)) * 26ms); }
+  :is([data-design='mission'], [data-design='cockpit']) [data-arrive] .lp-period-label { animation: none; }
+  :is([data-design='mission'], [data-design='cockpit']) [data-arrive] .lp-glyphs > span { animation: msRelight 260ms steps(3, end) both, msGlyphGlow 720ms var(--e-out) both; animation-delay: calc(var(--i) * 26ms); }
+  :is([data-design='mission'], [data-design='cockpit']) [data-arrive='prev'] .lp-glyphs > span { animation-delay: calc((var(--n) - 1 - var(--i)) * 26ms); }
 }
 @keyframes msDayLit { from { background-color: color-mix(in srgb, var(--ac) 24%, var(--bg)); box-shadow: inset 0 0 0 1px var(--ac), 0 0 18px -4px var(--ac); } }
 @keyframes msGlyphGlow { from { text-shadow: 0 0 12px var(--ac), 0 0 2px var(--ac); } }
 
 /* The day you pick is locked on to: four corners close in on it and fade, leaving its ring. Not the copy of the old
    month leaving (periodMotion.ts), only the real calendar. */
-[data-design='mission'] .cal-day { position: relative; }
-[data-design='mission'] .cal > .cal-grid .cal-day.on::after {
+:is([data-design='mission'], [data-design='cockpit']) .cal-day { position: relative; }
+:is([data-design='mission'], [data-design='cockpit']) .cal > .cal-grid .cal-day.on::after {
   content: '';
   position: absolute;
   inset: 4px;
@@ -653,11 +653,11 @@
 @keyframes msLockOn { 0% { opacity: 0; scale: 1.45; } 38% { opacity: 1; scale: 1; } 70% { opacity: 1; } 100% { opacity: 0; scale: 1; } }
 /* Today breathes out a ring now and then, like the beacon on whatever is happening now. (Scaled, not a growing shadow,
    so a page left open all day doesn't repaint for it.) */
-[data-design='mission'] .cal-day.today .cal-n { position: relative; }
-[data-design='mission'] .cal > .cal-grid .cal-day.today .cal-n::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 1.5px var(--ac); pointer-events: none; opacity: 0; animation: msTodayRing 2.8s var(--e-out) infinite; }
+:is([data-design='mission'], [data-design='cockpit']) .cal-day.today .cal-n { position: relative; }
+:is([data-design='mission'], [data-design='cockpit']) .cal > .cal-grid .cal-day.today .cal-n::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 1.5px var(--ac); pointer-events: none; opacity: 0; animation: msTodayRing 2.8s var(--e-out) infinite; }
 @keyframes msTodayRing { 0% { opacity: 0.8; scale: 1; } 70%, 100% { opacity: 0; scale: 1.55 1.7; } }
 /* An entry ticked off sends out one ring of light, like a ticked box (not the ones already done as a month comes in). */
-[data-design='mission'] .ent-check.ticked .ent-tick.on { animation: msTickFlare 700ms var(--e-out); }
+:is([data-design='mission'], [data-design='cockpit']) .ent-check.ticked .ent-tick.on { animation: msTickFlare 700ms var(--e-out); }
 
 /* =====================================================================
    MONEY › ACCOUNTS
@@ -666,22 +666,22 @@
 /* Moving money is a transfer orbit (Accounts.tsx): once the drawer has gone, the account it leaves gives a short burn,
    a point of light climbs off it and travels on an arc over a faint trace to the account it goes to, which flares as it
    lands; then both balances roll. */
-[data-design='mission'] .acct-orbit { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; --orbit-at: var(--m-exit); --orbit-for: calc(var(--m-sweep) * 1.1); }
-[data-design='mission'] .acct-orbit svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-[data-design='mission'] .acct-orbit-trace { fill: none; stroke: var(--ac); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1 6; opacity: 0; animation: msOrbitTrace calc(var(--orbit-for) * 1.6) var(--e-out) var(--orbit-at) both; }
-[data-design='mission'] .acct-orbit-dot {
+:is([data-design='mission'], [data-design='cockpit']) .acct-orbit { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; --orbit-at: var(--m-exit); --orbit-for: calc(var(--m-sweep) * 1.1); }
+:is([data-design='mission'], [data-design='cockpit']) .acct-orbit svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+:is([data-design='mission'], [data-design='cockpit']) .acct-orbit-trace { fill: none; stroke: var(--ac); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1 6; opacity: 0; animation: msOrbitTrace calc(var(--orbit-for) * 1.6) var(--e-out) var(--orbit-at) both; }
+:is([data-design='mission'], [data-design='cockpit']) .acct-orbit-dot {
   position: absolute; left: 0; top: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--ac); offset-anchor: center; offset-rotate: 0deg;
   box-shadow: 0 0 8px 2px color-mix(in srgb, var(--ac) 65%, transparent), 0 0 22px 6px color-mix(in srgb, var(--ac) 24%, transparent);
   animation: msOrbit var(--orbit-for) var(--e-io) var(--orbit-at) both;
 }
 @keyframes msOrbit { 0% { offset-distance: 0%; opacity: 0; scale: 0.4; } 12% { opacity: 1; scale: 1; } 88% { opacity: 1; scale: 1; } 100% { offset-distance: 100%; opacity: 0; scale: 0.6; } }
 @keyframes msOrbitTrace { 0% { opacity: 0; } 20%, 60% { opacity: 0.55; } 100% { opacity: 0; } }
-[data-design='mission'] .acct-card[data-orbit='from'] { animation: msOrbitBurn var(--m-move) var(--e-out) var(--m-exit); }
-[data-design='mission'] .acct-card[data-orbit='to'] { animation: msTickFlare calc(var(--m-sweep) * 0.8) var(--e-out) calc(var(--m-exit) + var(--m-sweep) * 1.05); }
+:is([data-design='mission'], [data-design='cockpit']) .acct-card[data-orbit='from'] { animation: msOrbitBurn var(--m-move) var(--e-out) var(--m-exit); }
+:is([data-design='mission'], [data-design='cockpit']) .acct-card[data-orbit='to'] { animation: msTickFlare calc(var(--m-sweep) * 0.8) var(--e-out) calc(var(--m-exit) + var(--m-sweep) * 1.05); }
 @keyframes msOrbitBurn { from { box-shadow: 0 0 0 1px var(--ac), 0 0 18px -2px color-mix(in srgb, var(--ac) 55%, transparent); } }
 /* Both balances hold until it has landed, then roll, and a goal's bar fills then. */
-[data-design='mission'] .acct-card[data-orbit] .acct-bal .digit.rolling > * { animation-delay: calc(var(--m-exit) + var(--m-sweep) * 1.05); }
-[data-design='mission'] .acct-card[data-orbit] .acct-bar > span { transition-delay: calc(var(--m-exit) + var(--m-sweep) * 1.05); }
+:is([data-design='mission'], [data-design='cockpit']) .acct-card[data-orbit] .acct-bal .digit.rolling > * { animation-delay: calc(var(--m-exit) + var(--m-sweep) * 1.05); }
+:is([data-design='mission'], [data-design='cockpit']) .acct-card[data-orbit] .acct-bar > span { transition-delay: calc(var(--m-exit) + var(--m-sweep) * 1.05); }
 
 /* =====================================================================
    MONEY › GOALS (Accounts.tsx, Goals.tsx)
@@ -691,12 +691,12 @@
    then topping off to its level, with a cold vent at its front while it loads, over a gauge marked in tenths. (Its width,
    to its own --fill: after that it's the plain bar again, sliding to a new reading.) The eases are written out: a
    keyframe's own timing function doesn't take var(). */
-[data-design='mission'] .acct-bar { position: relative; }
-[data-design='mission'] .acct-bar::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), color-mix(in srgb, var(--rz) 75%, transparent) calc(10% - 1px) 10%); }
-[data-design='mission'] .acct-bar > span { position: relative; }
+:is([data-design='mission'], [data-design='cockpit']) .acct-bar { position: relative; }
+:is([data-design='mission'], [data-design='cockpit']) .acct-bar::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), color-mix(in srgb, var(--rz) 75%, transparent) calc(10% - 1px) 10%); }
+:is([data-design='mission'], [data-design='cockpit']) .acct-bar > span { position: relative; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .acct-bar > span { animation: msLoad calc(var(--m-sweep) * 2.2) calc(var(--m-view) * 0.6) backwards; }
-  [data-design='mission'] .acct-bar > span::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 14px; background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 85%, var(--ac))); opacity: 0; animation: msVent calc(var(--m-sweep) * 2.2) linear calc(var(--m-view) * 0.6); }
+  :is([data-design='mission'], [data-design='cockpit']) .acct-bar > span { animation: msLoad calc(var(--m-sweep) * 2.2) calc(var(--m-view) * 0.6) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .acct-bar > span::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 14px; background: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 85%, var(--ac))); opacity: 0; animation: msVent calc(var(--m-sweep) * 2.2) linear calc(var(--m-view) * 0.6); }
 }
 @keyframes msLoad {
   0% { width: 0; animation-timing-function: cubic-bezier(0.3, 0, 0.7, 1); }
@@ -708,11 +708,11 @@
 /* A goal just reached launches once (useUnseen, once per goal on this device, when it's on the screen), the way a
    countdown lifts off on its day (YOU): an account's card, after the transfer that filled it has landed; a goal's
    progress in its row, a short hop out of its cell. */
-[data-design='mission'] .acct-card[data-liftoff] { --lift-at: calc(var(--m-view) * 1.2); }
-[data-design='mission'] .acct-card[data-liftoff][data-orbit='to'] { --lift-at: calc(var(--m-exit) + var(--m-sweep) * 1.9); }
-[data-design='mission'] .goal-progress[data-liftoff] { --lift-at: calc(var(--m-view) * 1.2); --lift-y: -44px; --lift-back: 26px; border-radius: var(--r-s); }
+:is([data-design='mission'], [data-design='cockpit']) .acct-card[data-liftoff] { --lift-at: calc(var(--m-view) * 1.2); }
+:is([data-design='mission'], [data-design='cockpit']) .acct-card[data-liftoff][data-orbit='to'] { --lift-at: calc(var(--m-exit) + var(--m-sweep) * 1.9); }
+:is([data-design='mission'], [data-design='cockpit']) .goal-progress[data-liftoff] { --lift-at: calc(var(--m-view) * 1.2); --lift-y: -44px; --lift-back: 26px; border-radius: var(--r-s); }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .acct-card[data-liftoff][data-orbit='to'] { animation: msTickFlare calc(var(--m-sweep) * 0.8) var(--e-out) calc(var(--m-exit) + var(--m-sweep) * 1.05), msIgnite calc(var(--m-sweep) * 1.4) var(--e-out) var(--lift-at); }
+  :is([data-design='mission'], [data-design='cockpit']) .acct-card[data-liftoff][data-orbit='to'] { animation: msTickFlare calc(var(--m-sweep) * 0.8) var(--e-out) calc(var(--m-exit) + var(--m-sweep) * 1.05), msIgnite calc(var(--m-sweep) * 1.4) var(--e-out) var(--lift-at); }
 }
 
 /* =====================================================================
@@ -721,14 +721,14 @@
 
 /* The balance is flown like Home's ascent: solid behind, with its glow, dotted ahead, and the vehicle at today heading the
    way the balance goes, burning, with the beacon's ring. It arrives as the line draws on to today. */
-[data-design='mission'] .bal-chart svg { filter: drop-shadow(0 0 3px var(--ms-matrix-glow)); }
-[data-design='mission'] .bal-chart .bal-ahead { stroke-dasharray: 0.1 6; stroke-linecap: round; stroke-width: 2.5; }
-[data-design='mission'] .m-chart:has(.bal-chart) .legend-dash { border-top: 2.5px dotted var(--ac); }
-[data-design='mission'] .bal-craft { display: block; position: absolute; width: 40px; height: 40px; translate: -50% -50%; pointer-events: none; }
-[data-design='mission'] [data-layout='narrow'] .bal-craft { width: 32px; height: 32px; }
-[data-design='mission'] .bal-craft svg { display: block; width: 100%; height: 100%; overflow: visible; filter: none; }
+:is([data-design='mission'], [data-design='cockpit']) .bal-chart svg { filter: drop-shadow(0 0 3px var(--ms-matrix-glow)); }
+:is([data-design='mission'], [data-design='cockpit']) .bal-chart .bal-ahead { stroke-dasharray: 0.1 6; stroke-linecap: round; stroke-width: 2.5; }
+:is([data-design='mission'], [data-design='cockpit']) .m-chart:has(.bal-chart) .legend-dash { border-top: 2.5px dotted var(--ac); }
+:is([data-design='mission'], [data-design='cockpit']) .bal-craft { display: block; position: absolute; width: 40px; height: 40px; translate: -50% -50%; pointer-events: none; }
+:is([data-design='mission'], [data-design='cockpit']) [data-layout='narrow'] .bal-craft { width: 32px; height: 32px; }
+:is([data-design='mission'], [data-design='cockpit']) .bal-craft svg { display: block; width: 100%; height: 100%; overflow: visible; filter: none; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .bal-craft { animation: msArrive 620ms var(--e-settle) calc(var(--m-sweep) * 1.4 * var(--at, 1)) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .bal-craft { animation: msArrive 620ms var(--e-settle) calc(var(--m-sweep) * 1.4 * var(--at, 1)) both; }
 }
 
 /* =====================================================================
@@ -737,15 +737,15 @@
 
 /* An invoice marked paid (Owed.tsx) flares its row: its tick sends out a ring, as an entry ticked off does (MONTH), a
    band of light runs along the row, and "Paid" reports in. */
-[data-design='mission'] tr[data-stamp] .owed-stamp { animation: msReport var(--m-move) var(--e-out) calc(var(--m-sweep) * 0.25) both; }
+:is([data-design='mission'], [data-design='cockpit']) tr[data-stamp] .owed-stamp { animation: msReport var(--m-move) var(--e-out) calc(var(--m-sweep) * 0.25) both; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] tr[data-stamp] { background: linear-gradient(90deg, transparent 33.3%, color-mix(in srgb, var(--ac) 26%, transparent) 50%, transparent 66.7%) no-repeat 100% 0 / 300% 100%; animation: msRowSweep calc(var(--m-sweep) * 1.1) var(--e-io) both, owedLeave var(--m-exit) var(--e-in) var(--stamp-for) forwards; }
+  :is([data-design='mission'], [data-design='cockpit']) tr[data-stamp] { background: linear-gradient(90deg, transparent 33.3%, color-mix(in srgb, var(--ac) 26%, transparent) 50%, transparent 66.7%) no-repeat 100% 0 / 300% 100%; animation: msRowSweep calc(var(--m-sweep) * 1.1) var(--e-io) both, owedLeave var(--m-exit) var(--e-in) var(--stamp-for) forwards; }
 }
 @keyframes msRowSweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 /* A statement's matched lines are acquired in turn as the review shows (StatementDrawer.tsx): the lock-on corners close
    in on each, as on the day picked in Month, and its tick reports in and flares. */
-[data-design='mission'] .stm-row[data-tick] .stm-row-main { position: relative; }
-[data-design='mission'] .stm-row[data-tick] .stm-row-main::after {
+:is([data-design='mission'], [data-design='cockpit']) .stm-row[data-tick] .stm-row-main { position: relative; }
+:is([data-design='mission'], [data-design='cockpit']) .stm-row[data-tick] .stm-row-main::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -759,7 +759,7 @@
   opacity: 0;
   animation: msLockOn 760ms var(--e-out) calc(var(--tick-at) - var(--m-move) * 0.6) both;
 }
-[data-design='mission'] .stm-row[data-tick] .stm-match-tick { animation: msReport var(--m-state) var(--e-out) var(--tick-at) backwards, msTickFlare 700ms var(--e-out) calc(var(--tick-at) + var(--m-state)) backwards; }
+:is([data-design='mission'], [data-design='cockpit']) .stm-row[data-tick] .stm-match-tick { animation: msReport var(--m-state) var(--e-out) var(--tick-at) backwards, msTickFlare 700ms var(--e-out) calc(var(--tick-at) + var(--m-state)) backwards; }
 
 /* =====================================================================
    EMPTY STATES
@@ -769,9 +769,9 @@
    the vehicle away (nothing set up yet: its outline dashed on the pad), the launch scrubbed (something failed: the
    vehicle on the pad with its engine out, venting, beside the poll's scrub mark). Drawn in the faint ink of the
    horizon; only the mast's lamp moves, blinking with the site's. */
-[data-design='mission'] .ms-empty-art { display: block; flex: none; width: 132px; height: 66px; overflow: visible; color: var(--t3); }
-[data-design='mission'] :not(.empty, .nac-empty, .mc-empty) > .ms-empty-art { margin: 16px 10px 0; }
-[data-design='mission'] .nac-empty > .ms-empty-art, [data-design='mission'] .mc-empty > .ms-empty-art { margin-bottom: 6px; }
+:is([data-design='mission'], [data-design='cockpit']) .ms-empty-art { display: block; flex: none; width: 132px; height: 66px; overflow: visible; color: var(--t3); }
+:is([data-design='mission'], [data-design='cockpit']) :not(.empty, .nac-empty, .mc-empty) > .ms-empty-art { margin: 16px 10px 0; }
+:is([data-design='mission'], [data-design='cockpit']) .nac-empty > .ms-empty-art, :is([data-design='mission'], [data-design='cockpit']) .mc-empty > .ms-empty-art { margin-bottom: 6px; }
 .ms-ea-line { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .ms-ea-thin { stroke-width: 1; }
 .ms-ea-ground { opacity: 0.6; }
@@ -784,7 +784,7 @@
 .ms-ea-vent { opacity: 0.75; }
 .ms-ea-scrub { fill: var(--wn); }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .ms-empty-art { animation: lpFadeIn var(--m-view) var(--e-out) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .ms-empty-art { animation: lpFadeIn var(--m-view) var(--e-out) both; }
 }
 
 /* =====================================================================
@@ -795,18 +795,18 @@
    whose code is still coming), its afterglow behind it, again and again until it's there. It starts a moment late, so
    a wait too short to notice shows nothing. A spinner is a small satellite circling its planet. Both run only while
    something is being waited for, and move only by transform and opacity. */
-[data-design='mission'] :is(.lp-loading, .view-loading) { position: relative; clip-path: inset(-6px 0); }
+:is([data-design='mission'], [data-design='cockpit']) :is(.lp-loading, .view-loading) { position: relative; clip-path: inset(-6px 0); }
 /* Across the words themselves, not the whole width of a panel. */
-[data-design='mission'] :is(p, div).lp-loading { width: fit-content; max-width: 100%; }
-[data-design='mission'] :is(.lp-loading, .view-loading)::after { content: ''; position: absolute; inset: -2px 0; pointer-events: none; background: linear-gradient(90deg, transparent calc(100% - 3.2em), color-mix(in srgb, var(--ac) 18%, transparent) calc(100% - 2px), var(--ac) calc(100% - 2px)); animation: msAcquire calc(var(--m-sweep) * 2.4) linear var(--m-state) infinite both; }
-[data-design='mission'] .view-loading { overflow: hidden; }
-[data-design='mission'] .view-loading::after { inset: 0; }
+:is([data-design='mission'], [data-design='cockpit']) :is(p, div).lp-loading { width: fit-content; max-width: 100%; }
+:is([data-design='mission'], [data-design='cockpit']) :is(.lp-loading, .view-loading)::after { content: ''; position: absolute; inset: -2px 0; pointer-events: none; background: linear-gradient(90deg, transparent calc(100% - 3.2em), color-mix(in srgb, var(--ac) 18%, transparent) calc(100% - 2px), var(--ac) calc(100% - 2px)); animation: msAcquire calc(var(--m-sweep) * 2.4) linear var(--m-state) infinite both; }
+:is([data-design='mission'], [data-design='cockpit']) .view-loading { overflow: hidden; }
+:is([data-design='mission'], [data-design='cockpit']) .view-loading::after { inset: 0; }
 @keyframes msAcquire { 0% { translate: -100% 0; opacity: 0; } 8% { opacity: 1; } 72% { translate: 0 0; opacity: 1; } 84%, 100% { translate: 0 0; opacity: 0; } }
-[data-design='mission'] .ph-duotone.ph-circle-notch.spin { position: relative; display: inline-block; width: 1em; height: 1em; vertical-align: -0.125em; animation: msSatellite calc(var(--m-sweep) * 2.5) linear infinite; }
+:is([data-design='mission'], [data-design='cockpit']) .ph-duotone.ph-circle-notch.spin { position: relative; display: inline-block; width: 1em; height: 1em; vertical-align: -0.125em; animation: msSatellite calc(var(--m-sweep) * 2.5) linear infinite; }
 /* The orbit, faint and dashed, round the planet. */
-[data-design='mission'] .ph-duotone.ph-circle-notch.spin::before { content: ''; position: absolute; inset: 0.17em; margin: 0; border: 0.07em dashed currentColor; border-radius: 50%; opacity: 0.55; background: radial-gradient(circle, currentColor 0 0.08em, transparent 0.1em); }
+:is([data-design='mission'], [data-design='cockpit']) .ph-duotone.ph-circle-notch.spin::before { content: ''; position: absolute; inset: 0.17em; margin: 0; border: 0.07em dashed currentColor; border-radius: 50%; opacity: 0.55; background: radial-gradient(circle, currentColor 0 0.08em, transparent 0.1em); }
 /* The satellite on it: a body between two panels. */
-[data-design='mission'] .ph-duotone.ph-circle-notch.spin::after { content: ''; position: absolute; left: 50%; top: 0.07em; width: 0.62em; height: 0.2em; margin: 0 0 0 -0.31em; background: linear-gradient(currentColor, currentColor) center / 26% 100% no-repeat, linear-gradient(90deg, currentColor 0 34%, transparent 34% 66%, currentColor 66%) center / 100% 46% no-repeat; }
+:is([data-design='mission'], [data-design='cockpit']) .ph-duotone.ph-circle-notch.spin::after { content: ''; position: absolute; left: 50%; top: 0.07em; width: 0.62em; height: 0.2em; margin: 0 0 0 -0.31em; background: linear-gradient(currentColor, currentColor) center / 26% 100% no-repeat, linear-gradient(90deg, currentColor 0 34%, transparent 34% 66%, currentColor 66%) center / 100% 46% no-repeat; }
 @keyframes msSatellite { to { rotate: 360deg; } }
 
 /* =====================================================================
@@ -818,8 +818,8 @@
    light: every item can be pointed at, pressed or reached by the keys from the start, and the one that has focus or
    the pointer is lit at once. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .ctx-menu > [role='menuitem'] { animation: msRelight var(--m-state) steps(3, end) both, msGlyphGlow var(--m-sweep) var(--e-out) both; animation-delay: calc(var(--m-stagger) * 0.3 * var(--i, 0)); }
-  [data-design='mission'] .ctx-menu > [role='menuitem']:is(:focus, :hover) { animation: none; }
+  :is([data-design='mission'], [data-design='cockpit']) .ctx-menu > [role='menuitem'] { animation: msRelight var(--m-state) steps(3, end) both, msGlyphGlow var(--m-sweep) var(--e-out) both; animation-delay: calc(var(--m-stagger) * 0.3 * var(--i, 0)); }
+  :is([data-design='mission'], [data-design='cockpit']) .ctx-menu > [role='menuitem']:is(:focus, :hover) { animation: none; }
 }
 
 /* =====================================================================
@@ -830,16 +830,16 @@
    now (it's what's happening this minute, as the top bar's study button says), its dot a beacon. Its digits relight as
    they change, as the clock's do. Starting it is an ignition: as it takes Start studying's place it flares, hot, and
    sends out one ring. */
-[data-design='mission'] .ln-timer { background: var(--ms-ignition-soft); color: var(--ms-ignition-ink); }
-[data-design='mission'] .ln-timer .ln-dot { position: relative; background: var(--ms-ignition); box-shadow: var(--ms-glow-now); }
-[data-design='mission'] .ln-timer .ln-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ms-ignition-glow); animation: msBeacon 2.4s var(--e-out) infinite; }
-[data-design='mission'] .ln-timer .btn { color: var(--ms-ignition-ink) !important; }
-[data-design='mission'] .ln-timer .ln-clock { display: none; }
-[data-design='mission'] .ln-timer .ln-met { display: inline-block; flex: none; font-size: 21px; color: var(--ms-ignition-ink); text-shadow: 0 0 10px var(--ms-ignition-glow); }
-[data-layout='narrow'][data-design='mission'] .ln-timer .ln-met { font-size: 18px; }
+:is([data-design='mission'], [data-design='cockpit']) .ln-timer { background: var(--ms-ignition-soft); color: var(--ms-ignition-ink); }
+:is([data-design='mission'], [data-design='cockpit']) .ln-timer .ln-dot { position: relative; background: var(--ms-ignition); box-shadow: var(--ms-glow-now); }
+:is([data-design='mission'], [data-design='cockpit']) .ln-timer .ln-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ms-ignition-glow); animation: msBeacon 2.4s var(--e-out) infinite; }
+:is([data-design='mission'], [data-design='cockpit']) .ln-timer .btn { color: var(--ms-ignition-ink) !important; }
+:is([data-design='mission'], [data-design='cockpit']) .ln-timer .ln-clock { display: none; }
+:is([data-design='mission'], [data-design='cockpit']) .ln-timer .ln-met { display: inline-block; flex: none; font-size: 21px; color: var(--ms-ignition-ink); text-shadow: 0 0 10px var(--ms-ignition-glow); }
+[data-layout='narrow']:is([data-design='mission'], [data-design='cockpit']) .ln-timer .ln-met { font-size: 18px; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .ln-timer[data-ignite] { animation: msIgnite calc(var(--m-sweep) * 1.2) var(--e-out); }
-  [data-design='mission'] .ln-timer[data-ignite] .ln-met { animation: msIgniteFace calc(var(--m-sweep) * 1.2) var(--e-out); }
+  :is([data-design='mission'], [data-design='cockpit']) .ln-timer[data-ignite] { animation: msIgnite calc(var(--m-sweep) * 1.2) var(--e-out); }
+  :is([data-design='mission'], [data-design='cockpit']) .ln-timer[data-ignite] .ln-met { animation: msIgniteFace calc(var(--m-sweep) * 1.2) var(--e-out); }
 }
 @keyframes msIgnite {
   0% { background-color: color-mix(in srgb, var(--ms-ignition) 42%, var(--ms-ignition-soft)); box-shadow: 0 0 0 0 var(--ms-ignition-glow), 0 0 30px 6px var(--ms-ignition-glow); }
@@ -848,13 +848,13 @@
 @keyframes msIgniteFace { from { text-shadow: 0 0 22px var(--ms-ignition), 0 0 3px var(--ms-ignition); } }
 /* While it runs, its block in today's column is propellant loading: pale, its head lit in the colour of now. Stopping
    it, the colour burns up through it at a steady rate, lit at its head (as You's cigarette bar does). */
-[data-design='mission'] .ln-day-col > :is(.ln-day-run, [data-rise='timer']) { box-shadow: inset 0 2px 0 var(--ms-ignition); }
+:is([data-design='mission'], [data-design='cockpit']) .ln-day-col > :is(.ln-day-run, [data-rise='timer']) { box-shadow: inset 0 2px 0 var(--ms-ignition); }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .ln-day-col > [data-rise]::before { animation: cigRise var(--rise-for) linear both, msBarBurn calc(var(--rise-for) + var(--m-sweep)) var(--e-in) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .ln-day-col > [data-rise]::before { animation: cigRise var(--rise-for) linear both, msBarBurn calc(var(--rise-for) + var(--m-sweep)) var(--e-in) both; }
 }
 /* An exam inside a week takes the colour of now, as the launch clock does inside ten minutes. Nothing flashes. */
-[data-design='mission'] .ln-exam[data-soon] .ln-exam-days > * { color: var(--ms-ignition-ink); }
-[data-design='mission'] .ln-exam[data-soon] .ln-exam-days .serif { text-shadow: 0 0 14px var(--ms-ignition-glow); }
+:is([data-design='mission'], [data-design='cockpit']) .ln-exam[data-soon] .ln-exam-days > * { color: var(--ms-ignition-ink); }
+:is([data-design='mission'], [data-design='cockpit']) .ln-exam[data-soon] .ln-exam-days .serif { text-shadow: 0 0 14px var(--ms-ignition-glow); }
 
 /* =====================================================================
    YOU
@@ -862,17 +862,17 @@
 
 /* Cigarettes: how long since the last one is mission elapsed time, "T+02:13:45" in the launch clock's dot-matrix face,
    stepping once a second (SinceLast in You.tsx) so the streak is alive; a digit relights as it changes. */
-[data-design='mission'] .cig-last .cig-met { font-size: 26px; text-shadow: 0 0 12px var(--ms-matrix-glow); }
-[data-layout='narrow'][data-design='mission'] .cig-last .cig-met { font-size: 23px; }
+:is([data-design='mission'], [data-design='cockpit']) .cig-last .cig-met { font-size: 26px; text-shadow: 0 0 12px var(--ms-matrix-glow); }
+[data-layout='narrow']:is([data-design='mission'], [data-design='cockpit']) .cig-last .cig-met { font-size: 23px; }
 /* Logging one is a touchdown: the mark comes down lit, slowing onto the line, a ring goes out as it touches and it cools
    to the others' grey; then today's bar burns up to its new height at a steady rate, lit at its head, and its count
    relights. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .cig { --land-for: calc(var(--m-sweep) * 0.9); --rise-at: calc(var(--land-for) * 0.6); --rise-for: var(--m-sweep); }
-  [data-design='mission'] .day-line-dot[data-drop] { animation: trDrop var(--land-for) var(--e-out) both, msDotCool calc(var(--land-for) + var(--m-sweep)) var(--e-in) both; }
-  [data-design='mission'] .day-line-dot[data-drop]::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ac); pointer-events: none; opacity: 0; animation: msRingOut calc(var(--m-sweep) * 1.2) var(--e-out) calc(var(--land-for) * 0.5) forwards; }
-  [data-design='mission'] .cig-col[data-rise='on'] > .cig-bar { animation: cigRise var(--rise-for) linear var(--rise-at) both, msBarBurn calc(var(--rise-for) + var(--m-sweep)) var(--e-in) var(--rise-at) both; }
-  [data-design='mission'] .cig-col[data-rise='on'] > .cig-n { animation: msRelight 260ms steps(3, end) calc(var(--rise-at) + var(--rise-for)) both, msGlyphGlow var(--m-sweep) var(--e-out) calc(var(--rise-at) + var(--rise-for)) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .cig { --land-for: calc(var(--m-sweep) * 0.9); --rise-at: calc(var(--land-for) * 0.6); --rise-for: var(--m-sweep); }
+  :is([data-design='mission'], [data-design='cockpit']) .day-line-dot[data-drop] { animation: trDrop var(--land-for) var(--e-out) both, msDotCool calc(var(--land-for) + var(--m-sweep)) var(--e-in) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .day-line-dot[data-drop]::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ac); pointer-events: none; opacity: 0; animation: msRingOut calc(var(--m-sweep) * 1.2) var(--e-out) calc(var(--land-for) * 0.5) forwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .cig-col[data-rise='on'] > .cig-bar { animation: cigRise var(--rise-for) linear var(--rise-at) both, msBarBurn calc(var(--rise-for) + var(--m-sweep)) var(--e-in) var(--rise-at) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .cig-col[data-rise='on'] > .cig-n { animation: msRelight 260ms steps(3, end) calc(var(--rise-at) + var(--rise-for)) both, msGlyphGlow var(--m-sweep) var(--e-out) calc(var(--rise-at) + var(--rise-for)) both; }
 }
 @keyframes msDotCool { from { border-color: var(--ac); box-shadow: 0 0 10px 1px var(--ac); } }
 @keyframes msBarBurn { from { box-shadow: 0 -2px 14px 1px var(--ac); } }
@@ -880,49 +880,49 @@
 /* Picking a mood lights its day on the month's calendar, and its pixel in the year, as the scan's cells light: lit, then
    cooling to its mood's colour, with one ring going out (Flare in You.tsx, a fresh one each pick). Raised over its
    neighbours while it's lit, so the ring isn't cut by them. */
-[data-design='mission'] .mood-cell { position: relative; }
-[data-design='mission'] :is(.mood-cell, .pix-cell):has(> .lp-flare) { z-index: 1; }
-[data-design='mission'] .lp-flare { display: block; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
-[data-design='mission'] .lp-flare::before, [data-design='mission'] .lp-flare::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; }
-[data-design='mission'] .lp-flare::before { background: color-mix(in srgb, var(--ac) 30%, var(--bg)); box-shadow: inset 0 0 0 1px var(--ac), 0 0 18px -4px var(--ac); animation: msFlareOut calc(var(--m-sweep) * 1.8) var(--e-out) both; }
-[data-design='mission'] .lp-flare::after { box-shadow: 0 0 0 1.5px var(--ac); animation: msCellRing calc(var(--m-sweep) * 1.2) var(--e-out) both; }
-[data-design='mission'] .pix-cell > .lp-flare::after { animation-name: msPixRing; }
-[data-design='mission'] .cal-copy .lp-flare { display: none; }
+:is([data-design='mission'], [data-design='cockpit']) .mood-cell { position: relative; }
+:is([data-design='mission'], [data-design='cockpit']) :is(.mood-cell, .pix-cell):has(> .lp-flare) { z-index: 1; }
+:is([data-design='mission'], [data-design='cockpit']) .lp-flare { display: block; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+:is([data-design='mission'], [data-design='cockpit']) .lp-flare::before, :is([data-design='mission'], [data-design='cockpit']) .lp-flare::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; }
+:is([data-design='mission'], [data-design='cockpit']) .lp-flare::before { background: color-mix(in srgb, var(--ac) 30%, var(--bg)); box-shadow: inset 0 0 0 1px var(--ac), 0 0 18px -4px var(--ac); animation: msFlareOut calc(var(--m-sweep) * 1.8) var(--e-out) both; }
+:is([data-design='mission'], [data-design='cockpit']) .lp-flare::after { box-shadow: 0 0 0 1.5px var(--ac); animation: msCellRing calc(var(--m-sweep) * 1.2) var(--e-out) both; }
+:is([data-design='mission'], [data-design='cockpit']) .pix-cell > .lp-flare::after { animation-name: msPixRing; }
+:is([data-design='mission'], [data-design='cockpit']) .cal-copy .lp-flare { display: none; }
 @keyframes msFlareOut { from { opacity: 1; } }
 @keyframes msCellRing { from { opacity: 0.9; scale: 1; } to { opacity: 0; scale: 1.25 1.5; } }
 @keyframes msPixRing { from { opacity: 0.9; scale: 1; } to { opacity: 0; scale: 2.6; } }
 
 /* Year in pixels: today's pixel twinkles slowly, like the sky's stars, a glint around it fading and shrinking and coming
    back. Opacity and scale only, so a page left open all day repaints nothing for it. With less motion it stays lit. */
-[data-design='mission'] .pix-grid:not(.cal-copy) .pix-cell.today::before { content: ''; position: absolute; inset: -2px; border-radius: 3px; pointer-events: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 85%, transparent), 0 0 7px 1px color-mix(in srgb, var(--ac) 60%, transparent); }
+:is([data-design='mission'], [data-design='cockpit']) .pix-grid:not(.cal-copy) .pix-cell.today::before { content: ''; position: absolute; inset: -2px; border-radius: 3px; pointer-events: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 85%, transparent), 0 0 7px 1px color-mix(in srgb, var(--ac) 60%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .pix-grid:not(.cal-copy) .pix-cell.today::before { animation: msPixTwinkle 5.2s var(--e-io) infinite; }
+  :is([data-design='mission'], [data-design='cockpit']) .pix-grid:not(.cal-copy) .pix-cell.today::before { animation: msPixTwinkle 5.2s var(--e-io) infinite; }
 }
 @keyframes msPixTwinkle { 50% { opacity: 0.15; scale: 0.8; } }
 
 /* Countdowns: the nearest counts down in the launch clock's dot-matrix face ("T-05"); one due today is in the colour of
    now. */
-[data-design='mission'] .cd-card .cd-met { font-size: 36px; color: var(--acd); text-shadow: 0 0 16px var(--ms-matrix-glow); }
-[data-design='mission'] .cd-card .cd-met + .cd-unit { font: 500 12px/16px var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; }
-[data-design='mission'] .cd-card.due { background: var(--ms-ignition-soft); }
-[data-design='mission'] .cd-card.due .cd-word { color: var(--ms-ignition-ink); }
-[data-design='mission'] .cd-card.due .cd-bar span { background: var(--ms-ignition); }
+:is([data-design='mission'], [data-design='cockpit']) .cd-card .cd-met { font-size: 36px; color: var(--acd); text-shadow: 0 0 16px var(--ms-matrix-glow); }
+:is([data-design='mission'], [data-design='cockpit']) .cd-card .cd-met + .cd-unit { font: 500 12px/16px var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+:is([data-design='mission'], [data-design='cockpit']) .cd-card.due { background: var(--ms-ignition-soft); }
+:is([data-design='mission'], [data-design='cockpit']) .cd-card.due .cd-word { color: var(--ms-ignition-ink); }
+:is([data-design='mission'], [data-design='cockpit']) .cd-card.due .cd-bar span { background: var(--ms-ignition); }
 /* On its day a countdown lifts off, once (useLiftoffs: once a day each, remembered on this device): it ignites, and what's
    on it climbs out of the top of the card on a plume of light from its foot, slowly then faster, the way the mark leaves
    its tile, then rolls back up into place from below. Several due on one day go one after another. A savings goal just
    reached launches the same way (MONEY › GOALS). */
-[data-design='mission'] :is(.cd-card, .acct-card, .goal-progress)[data-liftoff] { --lift-at: calc(var(--m-view) * 1.4 + var(--i, 0) * var(--m-sweep) * 0.6); --lift-y: -150px; --lift-back: 60px; position: relative; isolation: isolate; overflow: hidden; }
-[data-design='mission'] :is(.cd-card, .acct-card, .goal-progress)[data-liftoff]::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(70% 70% at 50% 100%, var(--ms-ignition-glow), transparent 75%); opacity: 0; animation: msPlume calc(var(--m-sweep) * 2.6) var(--e-out) var(--lift-at) both; }
+:is([data-design='mission'], [data-design='cockpit']) :is(.cd-card, .acct-card, .goal-progress)[data-liftoff] { --lift-at: calc(var(--m-view) * 1.4 + var(--i, 0) * var(--m-sweep) * 0.6); --lift-y: -150px; --lift-back: 60px; position: relative; isolation: isolate; overflow: hidden; }
+:is([data-design='mission'], [data-design='cockpit']) :is(.cd-card, .acct-card, .goal-progress)[data-liftoff]::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(70% 70% at 50% 100%, var(--ms-ignition-glow), transparent 75%); opacity: 0; animation: msPlume calc(var(--m-sweep) * 2.6) var(--e-out) var(--lift-at) both; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] :is(.cd-card, .acct-card, .goal-progress)[data-liftoff] { animation: msIgnite calc(var(--m-sweep) * 1.4) var(--e-out) var(--lift-at); }
-  [data-design='mission'] :is(.cd-card, .acct-card, .goal-progress)[data-liftoff] > * { animation: msLiftoff calc(var(--m-sweep) * 2.6) var(--lift-at) both; }
+  :is([data-design='mission'], [data-design='cockpit']) :is(.cd-card, .acct-card, .goal-progress)[data-liftoff] { animation: msIgnite calc(var(--m-sweep) * 1.4) var(--e-out) var(--lift-at); }
+  :is([data-design='mission'], [data-design='cockpit']) :is(.cd-card, .acct-card, .goal-progress)[data-liftoff] > * { animation: msLiftoff calc(var(--m-sweep) * 2.6) var(--lift-at) both; }
 }
 @keyframes msPlume { 0% { opacity: 0; } 12% { opacity: 1; } 55% { opacity: 0.7; } 100% { opacity: 0; } }
 /* Past ones are spent stages: hollow and cooled, their bar burnt out. As the view opens, their ember goes out. */
-[data-design='mission'] .cd-card.past { opacity: 0.5; background: transparent; box-shadow: inset 0 0 0 1px var(--ln); }
-[data-design='mission'] .cd-card.past .cd-bar span { background: repeating-linear-gradient(90deg, var(--t3) 0 3px, transparent 3px 6px); }
+:is([data-design='mission'], [data-design='cockpit']) .cd-card.past { opacity: 0.5; background: transparent; box-shadow: inset 0 0 0 1px var(--ln); }
+:is([data-design='mission'], [data-design='cockpit']) .cd-card.past .cd-bar span { background: repeating-linear-gradient(90deg, var(--t3) 0 3px, transparent 3px 6px); }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .cd-card.past { animation: msSpent calc(var(--m-sweep) * 2.2) var(--e-in) calc(var(--m-view) * 0.8) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .cd-card.past { animation: msSpent calc(var(--m-sweep) * 2.2) var(--e-in) calc(var(--m-view) * 0.8) backwards; }
 }
 @keyframes msSpent { from { opacity: 0.95; background-color: var(--ms-ignition-soft); box-shadow: inset 0 0 0 1px var(--ms-ignition), 0 0 16px -4px var(--ms-ignition-glow); } }
 
@@ -934,11 +934,11 @@
    time Training opens. Its PR chip comes down with a flare, the lift's line draws on from the session before to the new
    high, which lights and pulses once, and the figure glows. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .tr-lift { --pr-at: calc(var(--m-view) * 1.2); --pr-high: calc(var(--pr-at) + var(--m-move) * 0.5 + var(--m-sweep) * 0.9); }  [data-design='mission'] .tr-lift[data-new] .tr-pr { animation: msPrLand var(--m-move) var(--e-settle) var(--pr-at) backwards, msTickFlare calc(var(--m-sweep) * 1.1) var(--e-out) calc(var(--pr-at) + var(--m-move) * 0.6) backwards; }
-  [data-design='mission'] .tr-spark[data-new] .tr-spark-line { animation: msDrawTo var(--m-sweep) var(--e-io) calc(var(--pr-at) + var(--m-move) * 0.5) backwards; }
-  [data-design='mission'] .tr-spark[data-new] .tr-spark-high { transform-box: fill-box; transform-origin: center; animation: msArrive var(--m-move) var(--e-settle) var(--pr-high) backwards; }
-  [data-design='mission'] .tr-spark[data-new] .tr-spark-pulse { display: inline; transform-box: fill-box; transform-origin: center; opacity: 0; animation: msRingOut calc(var(--m-sweep) * 1.4) var(--e-out) var(--pr-high) forwards; }
-  [data-design='mission'] .tr-lift[data-new] .tr-lv > .tnum { animation: msGlyphGlow calc(var(--m-sweep) * 1.6) var(--e-out) var(--pr-high); }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-lift { --pr-at: calc(var(--m-view) * 1.2); --pr-high: calc(var(--pr-at) + var(--m-move) * 0.5 + var(--m-sweep) * 0.9); }  :is([data-design='mission'], [data-design='cockpit']) .tr-lift[data-new] .tr-pr { animation: msPrLand var(--m-move) var(--e-settle) var(--pr-at) backwards, msTickFlare calc(var(--m-sweep) * 1.1) var(--e-out) calc(var(--pr-at) + var(--m-move) * 0.6) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-spark[data-new] .tr-spark-line { animation: msDrawTo var(--m-sweep) var(--e-io) calc(var(--pr-at) + var(--m-move) * 0.5) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-spark[data-new] .tr-spark-high { transform-box: fill-box; transform-origin: center; animation: msArrive var(--m-move) var(--e-settle) var(--pr-high) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-spark[data-new] .tr-spark-pulse { display: inline; transform-box: fill-box; transform-origin: center; opacity: 0; animation: msRingOut calc(var(--m-sweep) * 1.4) var(--e-out) var(--pr-high) forwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-lift[data-new] .tr-lv > .tnum { animation: msGlyphGlow calc(var(--m-sweep) * 1.6) var(--e-out) var(--pr-high); }
 }
 @keyframes msPrLand { from { scale: 1.8; opacity: 0; } }
 /* --from is how far across the session before is (Spark in Training.tsx). */
@@ -948,31 +948,31 @@
 
 /* Sync now is a downlink: by the words, a small DOWNLINK and its signal bars lighting one after another, and packets
    streaming along the line under them. Stepped and moved, never redrawn, and only while the sync runs. */
-[data-design='mission'] .tr-dl-mono { display: inline; flex: none; font: 600 10px/12px var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ac); }
-[data-design='mission'] .tr-dl-bars { display: inline-flex; flex: none; align-items: flex-end; gap: 2px; height: 10px; }
-[data-design='mission'] .tr-dl-bars > i { width: 3px; height: calc(4px + var(--i) * 2px); border-radius: 1px; background: var(--ac); opacity: 0.25; animation: msSignal calc(var(--m-sweep) * 1.4) steps(1, end) infinite; animation-delay: calc(var(--m-sweep) * 0.35 * var(--i)); }
+:is([data-design='mission'], [data-design='cockpit']) .tr-dl-mono { display: inline; flex: none; font: 600 10px/12px var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ac); }
+:is([data-design='mission'], [data-design='cockpit']) .tr-dl-bars { display: inline-flex; flex: none; align-items: flex-end; gap: 2px; height: 10px; }
+:is([data-design='mission'], [data-design='cockpit']) .tr-dl-bars > i { width: 3px; height: calc(4px + var(--i) * 2px); border-radius: 1px; background: var(--ac); opacity: 0.25; animation: msSignal calc(var(--m-sweep) * 1.4) steps(1, end) infinite; animation-delay: calc(var(--m-sweep) * 0.35 * var(--i)); }
 @keyframes msSignal { 0% { opacity: 1; } 25%, 100% { opacity: 0.25; } }
-[data-design='mission'] .tr-dl-stream { background: color-mix(in srgb, var(--ac) 12%, transparent); }
-[data-design='mission'] .tr-dl-stream > i { width: 200%; border-radius: 0; background: repeating-linear-gradient(90deg, var(--ac) 0 5px, transparent 5px 13px); opacity: 0.85; animation: msPackets calc(var(--m-sweep) * 1.4) linear infinite; }
+:is([data-design='mission'], [data-design='cockpit']) .tr-dl-stream { background: color-mix(in srgb, var(--ac) 12%, transparent); }
+:is([data-design='mission'], [data-design='cockpit']) .tr-dl-stream > i { width: 200%; border-radius: 0; background: repeating-linear-gradient(90deg, var(--ac) 0 5px, transparent 5px 13px); opacity: 0.85; animation: msPackets calc(var(--m-sweep) * 1.4) linear infinite; }
 /* Four of the pattern's 13px, so it loops without a seam. */
 @keyframes msPackets { from { translate: -52px 0; } to { translate: 0 0; } }
 /* What the downlink brought reports in: each new session lights as it comes in, its PR chip flares, and its day in the
    week lights as the beam's cells do. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .tr-ses[data-new] { animation: trArrive var(--m-move) var(--e-settle) both, msDayLit calc(var(--m-sweep) * 1.6) var(--e-out) both; animation-delay: calc(var(--m-stagger) * 2 * var(--i, 0)); }
-  [data-design='mission'] .tr-ses[data-new] .chip { animation: msTickFlare calc(var(--m-sweep) * 1.1) var(--e-out) calc(var(--m-move) + var(--m-stagger) * 2 * var(--i, 0)) both; }
-  [data-design='mission'] .tr-day[data-new] { animation: msDayLit calc(var(--m-sweep) * 1.6) var(--e-out) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-ses[data-new] { animation: trArrive var(--m-move) var(--e-settle) both, msDayLit calc(var(--m-sweep) * 1.6) var(--e-out) both; animation-delay: calc(var(--m-stagger) * 2 * var(--i, 0)); }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-ses[data-new] .chip { animation: msTickFlare calc(var(--m-sweep) * 1.1) var(--e-out) calc(var(--m-move) + var(--m-stagger) * 2 * var(--i, 0)) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-day[data-new] { animation: msDayLit calc(var(--m-sweep) * 1.6) var(--e-out) both; }
 }
 
 /* A weight logged is a landing: it comes down slowing to a touchdown on its day, lit, a ring goes out as it touches,
    and it cools to the other days' grey; then the 7-day line runs on to it at a steady rate and its end lights. */
 @media (prefers-reduced-motion: no-preference) {
   /* It's all but down halfway through its descent (an ease out), so the ring and the line go from there. */
-  [data-design='mission'] .tr-wt-chart { --land-for: calc(var(--m-sweep) * 1.1); --run-at: calc(var(--land-for) * 0.6); --run-for: var(--m-sweep); }
-  [data-design='mission'] .tr-wt-drop { animation: trDrop var(--land-for) var(--e-out) both, msCool calc(var(--land-for) + var(--m-sweep)) var(--e-in) both; }
-  [data-design='mission'] .tr-wt-touch { display: inline; transform-box: fill-box; transform-origin: center; opacity: 0; animation: msRingOut calc(var(--m-sweep) * 1.2) var(--e-out) calc(var(--land-for) * 0.5) forwards; }
-  [data-design='mission'] .tr-wt-run { animation-timing-function: linear; }
-  [data-design='mission'] .tr-wt-end[data-land] { animation: msArrive var(--m-move) var(--e-settle) calc(var(--run-at) + var(--run-for) * 0.95) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-wt-chart { --land-for: calc(var(--m-sweep) * 1.1); --run-at: calc(var(--land-for) * 0.6); --run-for: var(--m-sweep); }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-wt-drop { animation: trDrop var(--land-for) var(--e-out) both, msCool calc(var(--land-for) + var(--m-sweep)) var(--e-in) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-wt-touch { display: inline; transform-box: fill-box; transform-origin: center; opacity: 0; animation: msRingOut calc(var(--m-sweep) * 1.2) var(--e-out) calc(var(--land-for) * 0.5) forwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-wt-run { animation-timing-function: linear; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-wt-end[data-land] { animation: msArrive var(--m-move) var(--e-settle) calc(var(--run-at) + var(--run-for) * 0.95) both; }
 }
 @keyframes msCool { from { fill: var(--ac); opacity: 1; } }
 
@@ -986,12 +986,12 @@
    it. Opening the Digest, the sweep waits for the view to arrive. */
 .dg-rx { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .dg-card[data-new] { --rx-for: var(--m-sweep); --rx-gap: calc(var(--m-stagger) * 4); --rx-at: calc(var(--rx-gap) * var(--i, 0)); }
-  [data-design='mission'][data-entering] .dg-card[data-new] { --rx-at: calc(var(--m-view) * 0.7 + var(--rx-gap) * var(--i, 0)); }
-  :root[data-design='mission'].lp-opening .dg-card[data-new] { --rx-at: calc(260ms + var(--m-view) * 1.4 + var(--rx-gap) * var(--i, 0)); }
+  :is([data-design='mission'], [data-design='cockpit']) .dg-card[data-new] { --rx-for: var(--m-sweep); --rx-gap: calc(var(--m-stagger) * 4); --rx-at: calc(var(--rx-gap) * var(--i, 0)); }
+  :is([data-design='mission'], [data-design='cockpit'])[data-entering] .dg-card[data-new] { --rx-at: calc(var(--m-view) * 0.7 + var(--rx-gap) * var(--i, 0)); }
+  :root:is([data-design='mission'], [data-design='cockpit']).lp-opening .dg-card[data-new] { --rx-at: calc(260ms + var(--m-view) * 1.4 + var(--rx-gap) * var(--i, 0)); }
   /* (Outranking the way a new view's panels come in, motion.css, which it stands in for.) */
-  :root[data-design='mission'] .digest .dg-grid > .dg-card[data-new] { animation: msRxIn var(--rx-for) var(--e-io) var(--rx-at) backwards; }
-  [data-design='mission'] .dg-card[data-new] > .dg-rx {
+  :root:is([data-design='mission'], [data-design='cockpit']) .digest .dg-grid > .dg-card[data-new] { animation: msRxIn var(--rx-for) var(--e-io) var(--rx-at) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .dg-card[data-new] > .dg-rx {
     display: block;
     position: absolute;
     inset: 0;
@@ -1003,7 +1003,7 @@
     box-shadow: 0 6px 14px -8px var(--ac);
     animation: msRxBeam var(--rx-for) var(--e-io) var(--rx-at) forwards;
   }
-  [data-design='mission'] .dg-card[data-new] > .panel-head .panel-title { animation: msRelight var(--m-state) steps(3, end) calc(var(--rx-at) + var(--rx-for) * 0.08) backwards, msGlyphGlow calc(var(--m-sweep) * 1.4) var(--e-out) calc(var(--rx-at) + var(--rx-for) * 0.08) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .dg-card[data-new] > .panel-head .panel-title { animation: msRelight var(--m-state) steps(3, end) calc(var(--rx-at) + var(--rx-for) * 0.08) backwards, msGlyphGlow calc(var(--m-sweep) * 1.4) var(--e-out) calc(var(--rx-at) + var(--rx-for) * 0.08) backwards; }
 }
 /* The card is clipped to just above where the line is (room either side for its shadow), and the line leads it down. */
 @keyframes msRxIn { from { clip-path: inset(-40px -40px 100% -40px); } to { clip-path: inset(-40px -40px -40px -40px); } }
@@ -1011,32 +1011,32 @@
 
 /* The day's quick checks are a poll, as the sources are: standing by until answered, then lit, and once every one is
    answered they report in green, one after another, each sending out a ring, and GO lights after the last. */
-[data-design='mission'] .dg-lights { gap: 5px; }
-[data-design='mission'] .dg-lights > i { width: 8px; height: 8px; box-shadow: none; border: 1.5px dashed var(--t3); background: none; }
-[data-design='mission'] .dg-lights > i[data-on] { border-style: solid; border-color: var(--t2); background: color-mix(in srgb, var(--t2) 55%, transparent); }
-[data-design='mission'] .dg-lights[data-done] > i { border: 1.5px solid var(--ok); background: var(--ok); box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 60%, transparent); }
-[data-design='mission'] .dg-lights > i[data-self] { outline-offset: 2.5px; }
-[data-design='mission'] .dg-lights[data-done]::after { content: 'GO' / ''; margin-left: 1px; font: 600 9px/10px var(--f-mono); letter-spacing: 0.12em; color: var(--ok); }
+:is([data-design='mission'], [data-design='cockpit']) .dg-lights { gap: 5px; }
+:is([data-design='mission'], [data-design='cockpit']) .dg-lights > i { width: 8px; height: 8px; box-shadow: none; border: 1.5px dashed var(--t3); background: none; }
+:is([data-design='mission'], [data-design='cockpit']) .dg-lights > i[data-on] { border-style: solid; border-color: var(--t2); background: color-mix(in srgb, var(--t2) 55%, transparent); }
+:is([data-design='mission'], [data-design='cockpit']) .dg-lights[data-done] > i { border: 1.5px solid var(--ok); background: var(--ok); box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 60%, transparent); }
+:is([data-design='mission'], [data-design='cockpit']) .dg-lights > i[data-self] { outline-offset: 2.5px; }
+:is([data-design='mission'], [data-design='cockpit']) .dg-lights[data-done]::after { content: 'GO' / ''; margin-left: 1px; font: 600 9px/10px var(--f-mono); letter-spacing: 0.12em; color: var(--ok); }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .dg-lights[data-go] > i { animation: msReport var(--m-move) var(--e-settle) backwards; animation-delay: calc(var(--m-stagger) * 3 * var(--i, 0)); }
-  [data-design='mission'] .dg-lights[data-go] > i::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ok); opacity: 0; animation: msRingOut var(--m-sweep) var(--e-out) calc(var(--m-stagger) * 3 * var(--i, 0) + var(--m-move) * 0.3) forwards; }
-  [data-design='mission'] .dg-lights[data-go]::after { animation: msRelight var(--m-state) steps(3, end) calc(var(--m-stagger) * 3 * var(--n, 4) + var(--m-move) * 0.4) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .dg-lights[data-go] > i { animation: msReport var(--m-move) var(--e-settle) backwards; animation-delay: calc(var(--m-stagger) * 3 * var(--i, 0)); }
+  :is([data-design='mission'], [data-design='cockpit']) .dg-lights[data-go] > i::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ok); opacity: 0; animation: msRingOut var(--m-sweep) var(--e-out) calc(var(--m-stagger) * 3 * var(--i, 0) + var(--m-move) * 0.3) forwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .dg-lights[data-go]::after { animation: msRelight var(--m-state) steps(3, end) calc(var(--m-stagger) * 3 * var(--n, 4) + var(--m-move) * 0.4) backwards; }
 }
 
 /* Checking for new mail is a sonar ping: a lit ring goes out from the button, then another, until the answer's in. */
-[data-design='mission'] .inbox-ping::before, [data-design='mission'] .inbox-ping::after { box-shadow: 0 0 0 1.5px var(--ac), 0 0 10px color-mix(in srgb, var(--ac) 55%, transparent); }
-[data-design='mission'] .inbox-ping[data-busy]::before, [data-design='mission'] .inbox-ping[data-busy]::after { animation-name: msPing; }
+:is([data-design='mission'], [data-design='cockpit']) .inbox-ping::before, :is([data-design='mission'], [data-design='cockpit']) .inbox-ping::after { box-shadow: 0 0 0 1.5px var(--ac), 0 0 10px color-mix(in srgb, var(--ac) 55%, transparent); }
+:is([data-design='mission'], [data-design='cockpit']) .inbox-ping[data-busy]::before, :is([data-design='mission'], [data-design='cockpit']) .inbox-ping[data-busy]::after { animation-name: msPing; }
 @keyframes msPing { 0% { opacity: 0; scale: 0.9; } 8% { opacity: 1; } 100% { opacity: 0; scale: 1.9; } }
 /* What the ping brought reports in: new mail slides in lit and cools, as Training's new sessions do. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .lp-fold-in[data-new] > :is(.email-wrap, .story) { animation: msDayLit calc(var(--m-sweep) * 1.6) var(--e-out) calc(var(--m-move) * 0.4 + var(--m-stagger) * 2 * var(--i, 0)) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .lp-fold-in[data-new] > :is(.email-wrap, .story) { animation: msDayLit calc(var(--m-sweep) * 1.6) var(--e-out) calc(var(--m-move) * 0.4 + var(--m-stagger) * 2 * var(--i, 0)) both; }
 }
 /* An email archived (or a bill kept or dismissed) separates like a spent stage: it drops back, dimming and greying,
    and the list closes up on the docking spring. A read email's dot goes out like a source light losing signal. */
-[data-design='mission'] .lp-fold[data-leaving] > .lp-fold-in { animation-name: msJettison; animation-duration: calc(var(--m-exit) * 1.4); }
-[data-design='mission'] .lp-fold[data-leaving] { animation-delay: calc(var(--m-exit) * 1.2); }
+:is([data-design='mission'], [data-design='cockpit']) .lp-fold[data-leaving] > .lp-fold-in { animation-name: msJettison; animation-duration: calc(var(--m-exit) * 1.4); }
+:is([data-design='mission'], [data-design='cockpit']) .lp-fold[data-leaving] { animation-delay: calc(var(--m-exit) * 1.2); }
 @keyframes msJettison { 0% { filter: none; } 30% { opacity: 0.7; filter: grayscale(1); } 100% { opacity: 0; translate: calc(var(--m-travel) * 1.2) calc(var(--m-rise) * 0.5); filter: grayscale(1); } }
-[data-design='mission'] .unread-dot[data-out] { animation: msDotOut var(--m-move) var(--e-in) both; }
+:is([data-design='mission'], [data-design='cockpit']) .unread-dot[data-out] { animation: msDotOut var(--m-move) var(--e-in) both; }
 @keyframes msDotOut { 0% { box-shadow: 0 0 6px var(--ac); } 40% { opacity: 0.35; scale: 0.6; filter: grayscale(1); width: 6px; margin-right: 5px; } 100% { opacity: 0; scale: 0.6; filter: grayscale(1); width: 0; margin-right: 0; } }
 
 /* =====================================================================
@@ -1049,14 +1049,14 @@
    Sunday evening's while it's open) prints afresh. Not on a change of week (the period scan has that), nor on any other
    change. --rv-at waits for the view to arrive, by how it came (data-debrief: open, enter or here). */
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .review { --rv-at: 0ms; --rv-gap: calc(var(--m-stagger) * 2.5); --rv-line: calc(var(--m-stagger) * 6); }
-  [data-design='mission'] .review[data-debrief='enter'] { --rv-at: calc(var(--m-view) * 0.4); }
-  [data-design='mission'] .review[data-debrief='open'] { --rv-at: calc(260ms + var(--m-view)); }
+  :is([data-design='mission'], [data-design='cockpit']) .review { --rv-at: 0ms; --rv-gap: calc(var(--m-stagger) * 2.5); --rv-line: calc(var(--m-stagger) * 6); }
+  :is([data-design='mission'], [data-design='cockpit']) .review[data-debrief='enter'] { --rv-at: calc(var(--m-view) * 0.4); }
+  :is([data-design='mission'], [data-design='cockpit']) .review[data-debrief='open'] { --rv-at: calc(260ms + var(--m-view)); }
   /* (Outranking the way a new view's panels come in, which it stands in for.) */
-  :root[data-design='mission'] .lp-inner > main.review[data-debrief]:not([data-arrive]) > .rv-grid > .rv-tile.panel { --rv-tile-at: calc(var(--rv-at) + var(--rv-gap) * var(--i, 0)); animation: msRiseUp var(--m-view) var(--e-out) var(--rv-tile-at) both; }
-  [data-design='mission'] .review[data-debrief]:not([data-arrive]) .rv-title > i { animation: msReport var(--m-move) var(--e-settle) calc(var(--rv-tile-at) + var(--m-state)) both; }
-  [data-design='mission'] .review[data-debrief]:not([data-arrive]) .rv-big > .serif { animation: msRelight var(--m-state) steps(3, end) calc(var(--rv-tile-at) + var(--m-move)) both, msGlyphGlow var(--m-sweep) var(--e-out) calc(var(--rv-tile-at) + var(--m-move)) both; }
-  [data-design='mission'] .review .tr-note[data-lines] :is(.tr-note-head, .tr-note-points > li) { --rv-line-at: calc(var(--rv-at) + var(--m-view) * 0.5 + var(--rv-line) * var(--i, 0)); animation: msPrintIn var(--m-sweep) linear var(--rv-line-at) backwards, msGlyphGlow calc(var(--m-sweep) * 1.6) var(--e-out) var(--rv-line-at) backwards; }
+  :root:is([data-design='mission'], [data-design='cockpit']) .lp-inner > main.review[data-debrief]:not([data-arrive]) > .rv-grid > .rv-tile.panel { --rv-tile-at: calc(var(--rv-at) + var(--rv-gap) * var(--i, 0)); animation: msRiseUp var(--m-view) var(--e-out) var(--rv-tile-at) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .review[data-debrief]:not([data-arrive]) .rv-title > i { animation: msReport var(--m-move) var(--e-settle) calc(var(--rv-tile-at) + var(--m-state)) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .review[data-debrief]:not([data-arrive]) .rv-big > .serif { animation: msRelight var(--m-state) steps(3, end) calc(var(--rv-tile-at) + var(--m-move)) both, msGlyphGlow var(--m-sweep) var(--e-out) calc(var(--rv-tile-at) + var(--m-move)) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .review .tr-note[data-lines] :is(.tr-note-head, .tr-note-points > li) { --rv-line-at: calc(var(--rv-at) + var(--m-view) * 0.5 + var(--rv-line) * var(--i, 0)); animation: msPrintIn var(--m-sweep) linear var(--rv-line-at) backwards, msGlyphGlow calc(var(--m-sweep) * 1.6) var(--e-out) var(--rv-line-at) backwards; }
 }
 /* The line's bullet (outside its box) shows with it. */
 @keyframes msPrintIn { from { opacity: 0; clip-path: inset(0 100% 0 -2em); } 2% { opacity: 1; } to { clip-path: inset(0 0 0 -2em); } }
@@ -1069,18 +1069,18 @@
    beam crosses the calendar again and again, like a radar's; when its result is in, the calendar as it was goes ahead
    of the beam's last pass (periodMotion.ts), and each free window lights as the beam finds it, a new one's dot ringing.
    Only Check now, not the checks every 10 minutes. The other designs show the result as they always have. */
-:root:not([data-design='mission']) .nac-cal-main > .cal-sweep, .nac-hunt { display: none; }
-[data-design='mission'] .nac-cal { position: relative; }
+:root:not(:is([data-design='mission'], [data-design='cockpit'])) .nac-cal-main > .cal-sweep, .nac-hunt { display: none; }
+:is([data-design='mission'], [data-design='cockpit']) .nac-cal { position: relative; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .nac-cal-main { --sweep: calc(var(--m-sweep) * 1.5); }
-  [data-design='mission'] .nac-cal-main[data-searching] > .nac-cal:not(.cal-copy) > .nac-hunt { display: block; position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; border-radius: var(--r); }
-  [data-design='mission'] .nac-hunt > i { position: absolute; inset: 0; animation: msHunt calc(var(--m-sweep) * 2) linear infinite; }
-  [data-design='mission'] .nac-hunt > i::after { content: ''; position: absolute; top: 0; bottom: 0; right: -1px; width: 2px; border-radius: 1px; background: linear-gradient(180deg, transparent, var(--ac) 10%, var(--ac) 90%, transparent); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--ac) 70%, transparent), 0 0 30px 5px color-mix(in srgb, var(--ac) 26%, transparent); }
-  [data-design='mission'] .nac-hunt > i::before { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: min(160px, 34%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ac) 14%, transparent)); }
-  [data-design='mission'] .nac-cal-main[data-found] > .nac-cal:not(.cal-copy) { animation: calWipeIn var(--sweep) var(--sweep-ease) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-cal-main { --sweep: calc(var(--m-sweep) * 1.5); }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-cal-main[data-searching] > .nac-cal:not(.cal-copy) > .nac-hunt { display: block; position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; border-radius: var(--r); }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-hunt > i { position: absolute; inset: 0; animation: msHunt calc(var(--m-sweep) * 2) linear infinite; }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-hunt > i::after { content: ''; position: absolute; top: 0; bottom: 0; right: -1px; width: 2px; border-radius: 1px; background: linear-gradient(180deg, transparent, var(--ac) 10%, var(--ac) 90%, transparent); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--ac) 70%, transparent), 0 0 30px 5px color-mix(in srgb, var(--ac) 26%, transparent); }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-hunt > i::before { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: min(160px, 34%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ac) 14%, transparent)); }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-cal-main[data-found] > .nac-cal:not(.cal-copy) { animation: calWipeIn var(--sweep) var(--sweep-ease) backwards; }
   /* --x is where the day's middle is across the calendar (periodMotion.ts): its windows light as the beam reaches it. */
-  [data-design='mission'] .nac-cal-main[data-found] > .nac-cal:not(.cal-copy) .nac-chip:not(.mine-only) { animation: msFound calc(var(--sweep) * 1.2) var(--e-out) calc(var(--sweep) * var(--x, 0)) backwards; }
-  [data-design='mission'] .nac-cal-main[data-found] > .nac-cal:not(.cal-copy) .nac-chip.new::after { animation: msDotPing calc(var(--m-sweep) * 1.2) var(--e-out) calc(var(--sweep) * var(--x, 0) + var(--m-state)) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-cal-main[data-found] > .nac-cal:not(.cal-copy) .nac-chip:not(.mine-only) { animation: msFound calc(var(--sweep) * 1.2) var(--e-out) calc(var(--sweep) * var(--x, 0)) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-cal-main[data-found] > .nac-cal:not(.cal-copy) .nac-chip.new::after { animation: msDotPing calc(var(--m-sweep) * 1.2) var(--e-out) calc(var(--sweep) * var(--x, 0) + var(--m-state)) backwards; }
 }
 @keyframes msHunt { from { translate: -100% 0; } to { translate: 0 0; } }
 /* (Its words keep their colour, so they never pass through the background's on the way.) */
@@ -1090,23 +1090,23 @@
 /* "Next check" is a small T- countdown (NextCheck in SlotFinder.tsx): its digits roll each second, as a Readout's do,
    and inside its last minute it's in the colour of now. Screen readers, and the other designs, keep the time. */
 .nac-next-t { display: none; }
-[data-design='mission'] .nac-next-at { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-[data-design='mission'] .nac-next-t { display: inline-block; font: 600 11.5px/1 var(--f-mono); letter-spacing: 0.04em; color: var(--tx); }
-[data-design='mission'] .nac-next-t[data-soon] { color: var(--ms-ignition-ink); }
+:is([data-design='mission'], [data-design='cockpit']) .nac-next-at { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+:is([data-design='mission'], [data-design='cockpit']) .nac-next-t { display: inline-block; font: 600 11.5px/1 var(--ck-f-num, var(--f-mono)); letter-spacing: 0.04em; color: var(--tx); }
+:is([data-design='mission'], [data-design='cockpit']) .nac-next-t[data-soon] { color: var(--ms-ignition-ink); }
 
 /* A watched slot that's just freed up pings its day (SlotFinder.tsx, useUnseen): a beacon lights by the day's date in
    the calendar and sends out two rings, and the day flares once; in the list of watched slots, its tick reports in.
    Once for each slot freed, on this device (launchpad:freedSlots), and nothing the first time Music opens on one. */
 .nac-cell-ping { display: none; }
-[data-design='mission'] .nac-cell-ping { display: block; position: relative; flex: none; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: var(--ac); box-shadow: 0 0 6px var(--ac); }
+:is([data-design='mission'], [data-design='cockpit']) .nac-cell-ping { display: block; position: relative; flex: none; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: var(--ac); box-shadow: 0 0 6px var(--ac); }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .nac { --ping-at: var(--m-state); }
-  :root[data-design='mission'].lp-opening .nac { --ping-at: calc(260ms + var(--m-view) * 1.6); }
-  [data-design='mission'] .nac-cell-ping { animation: msPingDot calc(var(--m-sweep) * 4.5) var(--e-io) var(--ping-at) both; }
-  [data-design='mission'] .nac-cell-ping::before, [data-design='mission'] .nac-cell-ping::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ac); opacity: 0; animation: msRingOut calc(var(--m-sweep) * 1.4) var(--e-out) calc(var(--ping-at) + var(--m-state)) forwards; }
-  [data-design='mission'] .nac-cell-ping::after { animation-delay: calc(var(--ping-at) + var(--m-state) + var(--m-sweep) * 0.8); }
-  [data-design='mission'] .nac-cell[data-ping] { animation: msDayLit calc(var(--m-sweep) * 1.6) var(--e-out) var(--ping-at) backwards; }
-  [data-design='mission'] .nac-watch[data-ping] > .ph-check-circle { border-radius: 50%; animation: msReport var(--m-move) var(--e-settle) var(--ping-at) both, msTickFlare calc(var(--m-sweep) * 1.2) var(--e-out) calc(var(--ping-at) + var(--m-move)) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .nac { --ping-at: var(--m-state); }
+  :root:is([data-design='mission'], [data-design='cockpit']).lp-opening .nac { --ping-at: calc(260ms + var(--m-view) * 1.6); }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-cell-ping { animation: msPingDot calc(var(--m-sweep) * 4.5) var(--e-io) var(--ping-at) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-cell-ping::before, :is([data-design='mission'], [data-design='cockpit']) .nac-cell-ping::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ac); opacity: 0; animation: msRingOut calc(var(--m-sweep) * 1.4) var(--e-out) calc(var(--ping-at) + var(--m-state)) forwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-cell-ping::after { animation-delay: calc(var(--ping-at) + var(--m-state) + var(--m-sweep) * 0.8); }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-cell[data-ping] { animation: msDayLit calc(var(--m-sweep) * 1.6) var(--e-out) var(--ping-at) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .nac-watch[data-ping] > .ph-check-circle { border-radius: 50%; animation: msReport var(--m-move) var(--e-settle) var(--ping-at) both, msTickFlare calc(var(--m-sweep) * 1.2) var(--e-out) calc(var(--ping-at) + var(--m-move)) backwards; }
 }
 @keyframes msPingDot { from { opacity: 0; scale: 0.4; } 8% { opacity: 1; scale: 1; } 80% { opacity: 1; } to { opacity: 0; } }
 
@@ -1117,23 +1117,23 @@
 /* Services is a go/no-go poll: each container, sync and health check has a light with the source lights' marks (go,
    hold, scrub, standby; Containers.tsx and Server.tsx decide which), and they report in one after another as the panel
    opens, as the sources do when the app opens. The head counts them in the poll's words. */
-[data-design='mission'] .services .svc-mark { display: block; animation: msReport var(--m-move) var(--e-settle) both; animation-delay: calc(var(--m-state) + var(--m-stagger) * var(--i, 0)); }
-[data-design='mission'] .container-row { grid-template-columns: 10px minmax(0, 1fr) auto auto; }
-[data-design='mission'] .container-row > .dot { display: none; }
-[data-design='mission'] .svc-poll { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-left: auto; font: 500 11px/14px var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--t3); }
-[data-design='mission'] .svc-poll > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-[data-design='mission'] .svc-poll .ms-mark { width: 8px; height: 8px; border-width: 1.5px; }
-[data-design='mission'] .services > .panel-head { flex-wrap: wrap; row-gap: 4px; }
+:is([data-design='mission'], [data-design='cockpit']) .services .svc-mark { display: block; animation: msReport var(--m-move) var(--e-settle) both; animation-delay: calc(var(--m-state) + var(--m-stagger) * var(--i, 0)); }
+:is([data-design='mission'], [data-design='cockpit']) .container-row { grid-template-columns: 10px minmax(0, 1fr) auto auto; }
+:is([data-design='mission'], [data-design='cockpit']) .container-row > .dot { display: none; }
+:is([data-design='mission'], [data-design='cockpit']) .svc-poll { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-left: auto; font: 500 11px/14px var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--t3); }
+:is([data-design='mission'], [data-design='cockpit']) .svc-poll > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+:is([data-design='mission'], [data-design='cockpit']) .svc-poll .ms-mark { width: 8px; height: 8px; border-width: 1.5px; }
+:is([data-design='mission'], [data-design='cockpit']) .services > .panel-head { flex-wrap: wrap; row-gap: 4px; }
 
 /* A container changing state (Containers.tsx marks its row data-change for a moment, with data-from): one restarting
    holds, its light blinking slowly for as long as it does; coming back it's go with a flare, its light ringing and a
    band of light running along its row; one that went down is scrubbed, its light slammed in, red. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .services .container-row .svc-mark.ms-mark--hold, [data-design='mission'] .mc-head .mc-light.ms-mark--hold { animation: msReport var(--m-move) var(--e-settle) both, msHold calc(var(--m-sweep) * 1.6) linear infinite; animation-delay: calc(var(--m-state) + var(--m-stagger) * var(--i, 0)), 0s; }
-  [data-design='mission'] .services .container-row[data-change='go'] .svc-mark { animation: msReport var(--m-move) var(--e-settle) both, msGoFlare calc(var(--m-sweep) * 1.4) var(--e-out); }
-  [data-design='mission'] .container-row[data-change='go'] { background: linear-gradient(90deg, transparent 33.3%, color-mix(in srgb, var(--ok) 20%, transparent) 50%, transparent 66.7%) no-repeat 100% 0 / 300% 100%; animation: msRowSweep calc(var(--m-sweep) * 1.2) var(--e-io) both; }
-  [data-design='mission'] .services .container-row[data-change='scrub'] .svc-mark, [data-design='mission'] .mc-head[data-ran='scrub'] .mc-light { animation: msScrub calc(var(--m-sweep) * 1.1) var(--e-out) both; }
-  [data-design='mission'] .container-row[data-change='scrub'], [data-design='mission'] .mc-head[data-ran='scrub'] .chip { animation: msScrubFlash calc(var(--m-sweep) * 1.8) var(--e-out); }
+  :is([data-design='mission'], [data-design='cockpit']) .services .container-row .svc-mark.ms-mark--hold, :is([data-design='mission'], [data-design='cockpit']) .mc-head .mc-light.ms-mark--hold { animation: msReport var(--m-move) var(--e-settle) both, msHold calc(var(--m-sweep) * 1.6) linear infinite; animation-delay: calc(var(--m-state) + var(--m-stagger) * var(--i, 0)), 0s; }
+  :is([data-design='mission'], [data-design='cockpit']) .services .container-row[data-change='go'] .svc-mark { animation: msReport var(--m-move) var(--e-settle) both, msGoFlare calc(var(--m-sweep) * 1.4) var(--e-out); }
+  :is([data-design='mission'], [data-design='cockpit']) .container-row[data-change='go'] { background: linear-gradient(90deg, transparent 33.3%, color-mix(in srgb, var(--ok) 20%, transparent) 50%, transparent 66.7%) no-repeat 100% 0 / 300% 100%; animation: msRowSweep calc(var(--m-sweep) * 1.2) var(--e-io) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .services .container-row[data-change='scrub'] .svc-mark, :is([data-design='mission'], [data-design='cockpit']) .mc-head[data-ran='scrub'] .mc-light { animation: msScrub calc(var(--m-sweep) * 1.1) var(--e-out) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .container-row[data-change='scrub'], :is([data-design='mission'], [data-design='cockpit']) .mc-head[data-ran='scrub'] .chip { animation: msScrubFlash calc(var(--m-sweep) * 1.8) var(--e-out); }
 }
 @keyframes msHold { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0.3; } }
 @keyframes msGoFlare { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 70%, transparent), 0 0 14px 3px color-mix(in srgb, var(--ok) 70%, transparent); } to { box-shadow: 0 0 0 10px transparent, 0 0 0 0 transparent; } }
@@ -1144,15 +1144,15 @@
 /* The CPU and memory rings are instruments: a scale round each, lit up to the reading. As the panel opens the ring
    sweeps up from nothing at a steady rate and the scale lights behind it; above 90% a glow round the ring rises and
    falls slowly for as long as it stays there (faded, so nothing is repainted for it). */
-[data-design='mission'] .gauge .gauge-scale { display: inline; }
-[data-design='mission'] .gauge-scale line { stroke: color-mix(in srgb, var(--t3) 55%, transparent); stroke-width: 1.5; stroke-linecap: round; transition: stroke var(--m-state) var(--e-out); }
-[data-design='mission'] .gauge-scale line.on { stroke: var(--ac); }
-[data-design='mission'] .gauge--warn .gauge-scale line.on { stroke: var(--wn); }
-[data-design='mission'] .gauge--high .gauge-pulse { display: block; position: absolute; left: 0; top: 0; width: 124px; height: 124px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, transparent 70%, color-mix(in srgb, var(--wn) 55%, transparent) 84%, transparent 100%); mask: conic-gradient(from 225deg, #000 270deg, transparent 0); opacity: 0.2; }
+:is([data-design='mission'], [data-design='cockpit']) .gauge .gauge-scale { display: inline; }
+:is([data-design='mission'], [data-design='cockpit']) .gauge-scale line { stroke: color-mix(in srgb, var(--t3) 55%, transparent); stroke-width: 1.5; stroke-linecap: round; transition: stroke var(--m-state) var(--e-out); }
+:is([data-design='mission'], [data-design='cockpit']) .gauge-scale line.on { stroke: var(--ac); }
+:is([data-design='mission'], [data-design='cockpit']) .gauge--warn .gauge-scale line.on { stroke: var(--wn); }
+:is([data-design='mission'], [data-design='cockpit']) .gauge--high .gauge-pulse { display: block; position: absolute; left: 0; top: 0; width: 124px; height: 124px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, transparent 70%, color-mix(in srgb, var(--wn) 55%, transparent) 84%, transparent 100%); mask: conic-gradient(from 225deg, #000 270deg, transparent 0); opacity: 0.2; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .gauge[data-opening] .gauge-val { animation: msGaugeSweep calc(var(--m-sweep) * 1.4) linear var(--m-state) both; }
-  [data-design='mission'] .gauge[data-opening] .gauge-scale line.on { animation: msScaleLit var(--m-state) var(--e-out) both; animation-delay: calc(var(--m-state) + var(--m-sweep) * 1.4 * var(--i) / 20 / var(--v, 1)); }
-  [data-design='mission'] .gauge--high .gauge-pulse { animation: msGaugePulse calc(var(--m-sweep) * 2.6) var(--e-io) infinite alternate; }
+  :is([data-design='mission'], [data-design='cockpit']) .gauge[data-opening] .gauge-val { animation: msGaugeSweep calc(var(--m-sweep) * 1.4) linear var(--m-state) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .gauge[data-opening] .gauge-scale line.on { animation: msScaleLit var(--m-state) var(--e-out) both; animation-delay: calc(var(--m-state) + var(--m-sweep) * 1.4 * var(--i) / 20 / var(--v, 1)); }
+  :is([data-design='mission'], [data-design='cockpit']) .gauge--high .gauge-pulse { animation: msGaugePulse calc(var(--m-sweep) * 2.6) var(--e-io) infinite alternate; }
 }
 @keyframes msGaugeSweep { from { stroke-dasharray: 0.01 400; } }
 @keyframes msScaleLit { from { stroke: color-mix(in srgb, var(--t3) 55%, transparent); } }
@@ -1160,24 +1160,24 @@
 
 /* Network is a strip chart: each reading steps the paper on by one, a quick step that settles, as a recorder's does;
    the minutes are ruled across it, and a pen at its edge writes the latest reading. */
-[data-design='mission'] .net-strip svg { clip-path: inset(-8px 0 -8px 0); }
-[data-design='mission'] .net-strip .net-minute { display: inline; stroke: var(--ln); stroke-width: 1; stroke-dasharray: 2 3; }
-[data-design='mission'] .net-strip .net-pen { display: block; position: absolute; right: -4px; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--ac); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 22%, transparent), 0 0 10px var(--ac); pointer-events: none; transition: top var(--m-move) var(--e-settle); }
+:is([data-design='mission'], [data-design='cockpit']) .net-strip svg { clip-path: inset(-8px 0 -8px 0); }
+:is([data-design='mission'], [data-design='cockpit']) .net-strip .net-minute { display: inline; stroke: var(--ln); stroke-width: 1; stroke-dasharray: 2 3; }
+:is([data-design='mission'], [data-design='cockpit']) .net-strip .net-pen { display: block; position: absolute; right: -4px; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--ac); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 22%, transparent), 0 0 10px var(--ac); pointer-events: none; transition: top var(--m-move) var(--e-settle); }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .net-paper.stepped { animation: msPaperStep var(--m-move) var(--e-settle); }
+  :is([data-design='mission'], [data-design='cockpit']) .net-paper.stepped { animation: msPaperStep var(--m-move) var(--e-settle); }
 }
 @keyframes msPaperStep { from { translate: var(--paper-step) 0; } }
 
 /* Test now counts T-3 in the dot-matrix face, in the colour of now, then T+ while the test runs (Count.tsx); Start on a
    Minecraft server does the same. When a result lands its figures sweep up in turn and a ring goes out from its point
    on the chart. */
-[data-design='mission'] .btn .ms-count { display: inline-block; font-size: 14px; letter-spacing: 0.06em; color: var(--ms-ignition-ink); text-shadow: 0 0 8px var(--ms-ignition-glow); }
-[data-design='mission'] .btn[data-count] { min-width: 86px; justify-content: center; background: var(--ms-ignition-soft); border-color: transparent; box-shadow: none; }
-[data-design='mission'] .btn[data-count]:disabled { opacity: 1; }
-[data-design='mission'] .btn[data-count] > :not(.ms-count) { display: none; }
+:is([data-design='mission'], [data-design='cockpit']) .btn .ms-count { display: inline-block; font-size: 14px; letter-spacing: 0.06em; color: var(--ms-ignition-ink); text-shadow: 0 0 8px var(--ms-ignition-glow); }
+:is([data-design='mission'], [data-design='cockpit']) .btn[data-count] { min-width: 86px; justify-content: center; background: var(--ms-ignition-soft); border-color: transparent; box-shadow: none; }
+:is([data-design='mission'], [data-design='cockpit']) .btn[data-count]:disabled { opacity: 1; }
+:is([data-design='mission'], [data-design='cockpit']) .btn[data-count] > :not(.ms-count) { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .speed[data-fresh] .speed-stat .serif { animation: msSweepUp calc(var(--m-sweep) * 1.1) var(--e-out) both; animation-delay: calc(var(--m-stagger) * 2 * var(--i, 0)); }
-  [data-design='mission'] .speed[data-fresh] .sc-plot .sc-new { display: block; position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ac), 0 0 10px var(--ac); pointer-events: none; opacity: 0; animation: msRingOut calc(var(--m-sweep) * 1.4) var(--e-out) var(--m-move) forwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .speed[data-fresh] .speed-stat .serif { animation: msSweepUp calc(var(--m-sweep) * 1.1) var(--e-out) both; animation-delay: calc(var(--m-stagger) * 2 * var(--i, 0)); }
+  :is([data-design='mission'], [data-design='cockpit']) .speed[data-fresh] .sc-plot .sc-new { display: block; position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ac), 0 0 10px var(--ac); pointer-events: none; opacity: 0; animation: msRingOut calc(var(--m-sweep) * 1.4) var(--e-out) var(--m-move) forwards; }
 }
 @keyframes msSweepUp { from { clip-path: inset(100% -6px -6px -6px); translate: 0 0.35em; text-shadow: 0 0 16px var(--ac); } to { clip-path: inset(-6px -6px -6px -6px); } }
 
@@ -1185,23 +1185,23 @@
    Launchpad gave up restarting it; standby). Coming up is an ignition: its chip flares hot and its light rings.
    Stopping on its own is scrubbed, as a container going down is. A light for each player aboard; one boarding reports
    in and rings. The list's lights say what its dots did. */
-[data-design='mission'] .mc-head .mc-light { display: block; }
-[data-design='mission'] .mc-row { grid-template-columns: 10px minmax(0, 1fr) auto; }
-[data-design='mission'] .mc-row > .dot { display: none; }
-[data-design='mission'] .mc-row .mc-mark { display: block; }
-[data-design='mission'] .mc-where .mc-crew { display: inline-flex; align-items: center; gap: 4px; font: 500 11px/14px var(--f-mono); color: var(--t3); }
-[data-design='mission'] .mc-crew > i { position: relative; width: 8px; height: 8px; border-width: 1.5px; }
+:is([data-design='mission'], [data-design='cockpit']) .mc-head .mc-light { display: block; }
+:is([data-design='mission'], [data-design='cockpit']) .mc-row { grid-template-columns: 10px minmax(0, 1fr) auto; }
+:is([data-design='mission'], [data-design='cockpit']) .mc-row > .dot { display: none; }
+:is([data-design='mission'], [data-design='cockpit']) .mc-row .mc-mark { display: block; }
+:is([data-design='mission'], [data-design='cockpit']) .mc-where .mc-crew { display: inline-flex; align-items: center; gap: 4px; font: 500 11px/14px var(--f-mono); color: var(--t3); }
+:is([data-design='mission'], [data-design='cockpit']) .mc-crew > i { position: relative; width: 8px; height: 8px; border-width: 1.5px; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .mc-head[data-ran='up'] .chip { animation: msIgnite calc(var(--m-sweep) * 1.6) var(--e-out); }
-  [data-design='mission'] .mc-head[data-ran='up'] .mc-light { animation: msGoFlare calc(var(--m-sweep) * 1.4) var(--e-out); }
-  [data-design='mission'] .mc-crew > i[data-new] { animation: msReport var(--m-move) var(--e-settle) both; }
-  [data-design='mission'] .mc-crew > i[data-new]::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ok); opacity: 0; animation: msRingOut var(--m-sweep) var(--e-out) calc(var(--m-move) * 0.5) forwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .mc-head[data-ran='up'] .chip { animation: msIgnite calc(var(--m-sweep) * 1.6) var(--e-out); }
+  :is([data-design='mission'], [data-design='cockpit']) .mc-head[data-ran='up'] .mc-light { animation: msGoFlare calc(var(--m-sweep) * 1.4) var(--e-out); }
+  :is([data-design='mission'], [data-design='cockpit']) .mc-crew > i[data-new] { animation: msReport var(--m-move) var(--e-settle) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .mc-crew > i[data-new]::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ok); opacity: 0; animation: msRingOut var(--m-sweep) var(--e-out) calc(var(--m-move) * 0.5) forwards; }
 }
 
 /* Dragging files over Files: the lock-on corners close in on the panel, its drop zone, and hold there while the files
    are over it, in place of the dashed outline. */
-[data-design='mission'] .files-panel.dragging { outline: none; }
-[data-design='mission'] .files-panel.dragging::after {
+:is([data-design='mission'], [data-design='cockpit']) .files-panel.dragging { outline: none; }
+:is([data-design='mission'], [data-design='cockpit']) .files-panel.dragging::after {
   content: '';
   position: absolute;
   inset: 8px;
@@ -1221,20 +1221,20 @@
 
 /* Downloads: while one moves, a sheen runs along its bar now and then (moved across, not repainted); when it's done its
    row flares: its icon or chip lights and a band of light runs along it. */
-[data-design='mission'] .dl-bar[data-moving] > span { position: relative; overflow: hidden; }
+:is([data-design='mission'], [data-design='cockpit']) .dl-bar[data-moving] > span { position: relative; overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .dl-bar[data-moving] > span::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent); translate: -100% 0; animation: msSheen calc(var(--m-sweep) * 3) var(--e-io) infinite; }
-  [data-design='mission'] .dl-item[data-landed] { background: linear-gradient(90deg, transparent 33.3%, color-mix(in srgb, var(--ac) 22%, transparent) 50%, transparent 66.7%) no-repeat 100% 0 / 300% 100%; animation: msRowSweep calc(var(--m-sweep) * 1.2) var(--e-io) both; }
-  [data-design='mission'] .dl-item[data-landed] > .ph-duotone:first-child { animation: msGlyphGlow calc(var(--m-sweep) * 1.6) var(--e-out); }
-  [data-design='mission'] .dl-item.torrent[data-landed] > .chip { animation: msTickFlare calc(var(--m-sweep) * 1.2) var(--e-out); }
+  :is([data-design='mission'], [data-design='cockpit']) .dl-bar[data-moving] > span::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent); translate: -100% 0; animation: msSheen calc(var(--m-sweep) * 3) var(--e-io) infinite; }
+  :is([data-design='mission'], [data-design='cockpit']) .dl-item[data-landed] { background: linear-gradient(90deg, transparent 33.3%, color-mix(in srgb, var(--ac) 22%, transparent) 50%, transparent 66.7%) no-repeat 100% 0 / 300% 100%; animation: msRowSweep calc(var(--m-sweep) * 1.2) var(--e-io) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .dl-item[data-landed] > .ph-duotone:first-child { animation: msGlyphGlow calc(var(--m-sweep) * 1.6) var(--e-out); }
+  :is([data-design='mission'], [data-design='cockpit']) .dl-item.torrent[data-landed] > .chip { animation: msTickFlare calc(var(--m-sweep) * 1.2) var(--e-out); }
 }
 @keyframes msSheen { 0% { translate: -100% 0; } 55%, 100% { translate: 260% 0; } }
 
 /* A new Terminal tab switches on like an old tube: a point of light spreads into a line across the screen, the line
    opens into the screen, and its light fades off it (bright on a dark screen, deep on a light one). */
 @media (prefers-reduced-motion: no-preference) {
-  [data-design='mission'] .term-shell[data-fresh] { animation: msTubeOn calc(var(--m-sweep) * 1.4) linear both, lpFadeIn calc(var(--m-sweep) * 0.12) linear both; }
-  [data-design='mission'] .term-shell[data-fresh]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: color-mix(in srgb, var(--ac) 62%, var(--tx)); animation: msTubeGlow calc(var(--m-sweep) * 1.4) linear both; }
+  :is([data-design='mission'], [data-design='cockpit']) .term-shell[data-fresh] { animation: msTubeOn calc(var(--m-sweep) * 1.4) linear both, lpFadeIn calc(var(--m-sweep) * 0.12) linear both; }
+  :is([data-design='mission'], [data-design='cockpit']) .term-shell[data-fresh]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: color-mix(in srgb, var(--ac) 62%, var(--tx)); animation: msTubeGlow calc(var(--m-sweep) * 1.4) linear both; }
 }
 @keyframes msTubeOn {
   0% { scale: 0.03 0.006; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
@@ -1252,17 +1252,17 @@
    lights beside them. When it's reached again the banner goes back up and the lights report back in, in turn, as they
    do when the app opens. (TopBar.tsx marks the lights data-los, then data-aos for a moment.) The other layouts show
    and hide the banner as they always have. */
-:root[data-design='mission'] .sync-lights[data-los] > i { animation: msLightOut var(--m-move) var(--e-in) forwards; animation-delay: calc(var(--m-stagger) * 2 * var(--i, 0)); }
-:root[data-design='mission'] .sync-lights[data-aos] > i { animation: msReport var(--m-move) var(--e-settle) both; animation-delay: calc(var(--m-state) + var(--m-stagger) * 2 * var(--i, 0)); }
+:root:is([data-design='mission'], [data-design='cockpit']) .sync-lights[data-los] > i { animation: msLightOut var(--m-move) var(--e-in) forwards; animation-delay: calc(var(--m-stagger) * 2 * var(--i, 0)); }
+:root:is([data-design='mission'], [data-design='cockpit']) .sync-lights[data-aos] > i { animation: msReport var(--m-move) var(--e-settle) both; animation-delay: calc(var(--m-state) + var(--m-stagger) * 2 * var(--i, 0)); }
 @keyframes msLightOut { to { opacity: 0.2; scale: 0.6; filter: grayscale(1); } }
-[data-design='mission'] .sync { grid-auto-flow: column; gap: 6px; }
-[data-design='mission'] .sync-los { display: block; font: 600 10px/12px var(--f-mono); letter-spacing: 0.1em; color: var(--wn); animation: msRelight var(--m-state) steps(3, end) both; animation-delay: calc(var(--m-stagger) * 2 * var(--n, 6)); }
-[data-design='mission'] .lp-presence > .server-banner { animation: msBannerDown var(--m-move) var(--e-settle) both; }
-[data-design='mission'] .lp-presence[data-leaving] > .server-banner { animation: msBannerUp var(--m-exit) var(--e-in) both; }
+:is([data-design='mission'], [data-design='cockpit']) .sync { grid-auto-flow: column; gap: 6px; }
+:is([data-design='mission'], [data-design='cockpit']) .sync-los { display: block; font: 600 10px/12px var(--f-mono); letter-spacing: 0.1em; color: var(--wn); animation: msRelight var(--m-state) steps(3, end) both; animation-delay: calc(var(--m-stagger) * 2 * var(--n, 6)); }
+:is([data-design='mission'], [data-design='cockpit']) .lp-presence > .server-banner { animation: msBannerDown var(--m-move) var(--e-settle) both; }
+:is([data-design='mission'], [data-design='cockpit']) .lp-presence[data-leaving] > .server-banner { animation: msBannerUp var(--m-exit) var(--e-in) both; }
 @keyframes msBannerDown { from { opacity: 0; translate: 0 -14px; clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes msBannerUp { from { clip-path: inset(0 0 0 0); } to { opacity: 0; translate: 0 -10px; clip-path: inset(0 0 100% 0); } }
 /* Only Mission takes the banner away slowly: elsewhere it goes at once, as it always has. */
-:root:not([data-design='mission']) .lp-presence[data-leaving] > .server-banner { animation: none; }
+:root:not(:is([data-design='mission'], [data-design='cockpit'])) .lp-presence[data-leaving] > .server-banner { animation: none; }
 
 /* =====================================================================
    SAVES GOING UP
@@ -1272,18 +1272,18 @@
    added is the calendar's, an email archived the inbox's, a lesson starred the digest's, and whatever is kept in
    Launchpad's own store (notes, money, Learn, the trackers, settings) the last light's, Launchpad's own, which holds
    while edits wait in this browser. A ring pulses off the light, and a packet streaks up from it and goes out. */
-[data-design='mission'] .sync-line--ms { display: flex; }
-[data-design='mission'] .sync-lights > i { position: relative; }
-[data-design='mission'] .ms-up { position: absolute; inset: -2px; pointer-events: none; }
-[data-design='mission'] .ms-up::before, [data-design='mission'] .ms-up::after { content: ''; position: absolute; }
-[data-design='mission'] .ms-up::before { inset: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px currentColor, 0 0 8px currentColor; animation: msUpRing var(--m-sweep) var(--e-out) both; }
-[data-design='mission'] .ms-up::after { left: 50%; bottom: 50%; width: 3px; height: 10px; margin-left: -1.5px; border-radius: 2px; background: linear-gradient(to top, transparent, currentColor 70%); animation: msUpPacket var(--m-sweep) var(--e-out) both; }
+:is([data-design='mission'], [data-design='cockpit']) .sync-line--ms { display: flex; }
+:is([data-design='mission'], [data-design='cockpit']) .sync-lights > i { position: relative; }
+:is([data-design='mission'], [data-design='cockpit']) .ms-up { position: absolute; inset: -2px; pointer-events: none; }
+:is([data-design='mission'], [data-design='cockpit']) .ms-up::before, :is([data-design='mission'], [data-design='cockpit']) .ms-up::after { content: ''; position: absolute; }
+:is([data-design='mission'], [data-design='cockpit']) .ms-up::before { inset: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px currentColor, 0 0 8px currentColor; animation: msUpRing var(--m-sweep) var(--e-out) both; }
+:is([data-design='mission'], [data-design='cockpit']) .ms-up::after { left: 50%; bottom: 50%; width: 3px; height: 10px; margin-left: -1.5px; border-radius: 2px; background: linear-gradient(to top, transparent, currentColor 70%); animation: msUpPacket var(--m-sweep) var(--e-out) both; }
 /* The scrubbed light is turned on its corner: its packet still rises straight up. */
-[data-design='mission'] .ms-mark--scrub > .ms-up::after { rotate: -45deg; --up-x: -15px; --up-y: -15px; }
+:is([data-design='mission'], [data-design='cockpit']) .ms-mark--scrub > .ms-up::after { rotate: -45deg; --up-x: -15px; --up-y: -15px; }
 /* On a small phone the row, a light longer than it was, keeps to the width it had, so the search box keeps its room. */
 @media (max-width: 380px) {
-  [data-layout='narrow'][data-design='mission'] .sync-lights { gap: 4px; }
-  [data-layout='narrow'][data-design='mission'] .sync-lights > .ms-mark { width: 8px; height: 8px; border-width: 1.5px; }
+  [data-layout='narrow']:is([data-design='mission'], [data-design='cockpit']) .sync-lights { gap: 4px; }
+  [data-layout='narrow']:is([data-design='mission'], [data-design='cockpit']) .sync-lights > .ms-mark { width: 8px; height: 8px; border-width: 1.5px; }
 }
 @keyframes msUpRing { 0% { opacity: 1; scale: 0.9; } 100% { opacity: 0; scale: 2.3; } }
 @keyframes msUpPacket {
@@ -1314,37 +1314,37 @@
   @keyframes msDrawOn { from { opacity: 0; } }
   @keyframes msArrive { from { opacity: 0; } }
   @keyframes msTickFlare { from { opacity: 1; } }
-  [data-design='mission'] .ln-timer[data-ignite] { animation: lpFadeIn var(--m-state) var(--e-out); }
+  :is([data-design='mission'], [data-design='cockpit']) .ln-timer[data-ignite] { animation: lpFadeIn var(--m-state) var(--e-out); }
   @keyframes msLightOut { to { opacity: 0.2; } }
   .acct-orbit { display: none !important; }
   @keyframes msOrbitBurn { from { opacity: 1; } }
-  [data-design='mission'] .acct-card[data-orbit] .acct-bal .digit.rolling > * { animation-delay: 0s; }
+  :is([data-design='mission'], [data-design='cockpit']) .acct-card[data-orbit] .acct-bal .digit.rolling > * { animation-delay: 0s; }
   /* Money: the matched lines' corners don't close in on them (the bars and a paid row's light are no-preference only). */
-  [data-design='mission'] .stm-row[data-tick] .stm-row-main::after { display: none; }
+  :is([data-design='mission'], [data-design='cockpit']) .stm-row[data-tick] .stm-row-main::after { display: none; }
   @keyframes msBannerDown { from { opacity: 0; } }
   @keyframes msBannerUp { to { opacity: 0; } }
-  [data-design='mission'] .sync-los { animation: none; }
+  :is([data-design='mission'], [data-design='cockpit']) .sync-los { animation: none; }
   /* Training: the downlink's bars stand lit, a new best's chip fades in, and nothing draws, lands or rings. */
-  [data-design='mission'] .tr-dl-bars > i { animation: none; opacity: 0.8; }
-  [data-design='mission'] .tr-dl-stream { background: color-mix(in srgb, var(--ac) 40%, transparent); }
-  [data-design='mission'] .tr-lift[data-new] .tr-pr { animation: lpFadeIn var(--m-state) var(--e-out) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-dl-bars > i { animation: none; opacity: 0.8; }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-dl-stream { background: color-mix(in srgb, var(--ac) 40%, transparent); }
+  :is([data-design='mission'], [data-design='cockpit']) .tr-lift[data-new] .tr-pr { animation: lpFadeIn var(--m-state) var(--e-out) both; }
   @keyframes msUpRing { from { opacity: 1; } to { opacity: 0; } }
   /* You: a picked day lights without its ring. */
-  [data-design='mission'] .lp-flare::after { display: none; }
+  :is([data-design='mission'], [data-design='cockpit']) .lp-flare::after { display: none; }
   /* Waiting: no line crosses, and the satellite stands still on its orbit. */
-  [data-design='mission'] :is(.lp-loading, .view-loading)::after { display: none; }
-  [data-design='mission'] .ph-duotone.ph-circle-notch.spin { animation: none; }
-  [data-design='mission'] .ms-up::after { display: none; }
+  :is([data-design='mission'], [data-design='cockpit']) :is(.lp-loading, .view-loading)::after { display: none; }
+  :is([data-design='mission'], [data-design='cockpit']) .ph-duotone.ph-circle-notch.spin { animation: none; }
+  :is([data-design='mission'], [data-design='cockpit']) .ms-up::after { display: none; }
   /* Digest and Inbox: a new lesson fades in, a row going and a read email's dot just fade, and the ping stands still. */
-  [data-design='mission'] .dg-card[data-new] { animation: lpFadeIn var(--m-state) var(--e-out) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .dg-card[data-new] { animation: lpFadeIn var(--m-state) var(--e-out) both; }
   @keyframes msJettison { to { opacity: 0; } }
   @keyframes msDotOut { to { opacity: 0; } }
   /* Server: a ring over 90% glows without rising and falling, a new tab's screen and a count's figures just appear,
      and nothing steps, sweeps, blinks, rings or slams. */
-  [data-design='mission'] .gauge--high .gauge-pulse { opacity: 0.75; }
-  [data-design='mission'] .term-shell[data-fresh] { animation: lpFadeIn var(--m-state) var(--e-out) both; }
-  [data-design='mission'] .net-strip .net-pen { transition: none; }
+  :is([data-design='mission'], [data-design='cockpit']) .gauge--high .gauge-pulse { opacity: 0.75; }
+  :is([data-design='mission'], [data-design='cockpit']) .term-shell[data-fresh] { animation: lpFadeIn var(--m-state) var(--e-out) both; }
+  :is([data-design='mission'], [data-design='cockpit']) .net-strip .net-pen { transition: none; }
   /* Review: the recap's lines fade in one after another; the cards come in with the view. Music: no beam searches and
      nothing lights or rings (the calendar as it was fades off a check's result), and a freed slot's beacon stands lit. */
-  [data-design='mission'] .review .tr-note[data-lines] :is(.tr-note-head, .tr-note-points > li) { animation: lpFadeIn var(--m-state) var(--e-out) calc(var(--m-stagger) * 4 * var(--i, 0)) backwards; }
+  :is([data-design='mission'], [data-design='cockpit']) .review .tr-note[data-lines] :is(.tr-note-head, .tr-note-points > li) { animation: lpFadeIn var(--m-state) var(--e-out) calc(var(--m-stagger) * 4 * var(--i, 0)) backwards; }
 }

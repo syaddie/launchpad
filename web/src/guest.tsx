@@ -8,6 +8,7 @@ import './styles.css';
 import './designs.css';
 import './motion.css';
 import './mission.css';
+import './cockpit.css';
 import { knownDesign, knownTheme, type GuestMusic } from '../../shared/types';
 import { api, cachedGuest, cacheGuest } from './api';
 import { ContextMenuHost, copyText, menuProps, placeOf } from './components/ContextMenu';
@@ -76,16 +77,19 @@ function GuestApp() {
 
   const design = knownDesign(l?.design);
   const theme = knownTheme(l?.theme);
-  const dark = themeDark(theme, systemDark, useSunDown(theme === 'sun'));
+  const themeIsDark = themeDark(theme, systemDark, useSunDown(theme === 'sun'));
+  // Cockpit is dark by day too; the theme turns its cabin lights up or down (cockpit.css).
+  const dark = themeIsDark || design === 'cockpit';
   useLayoutEffect(() => {
     const root = document.documentElement;
+    root.dataset.cabin = themeIsDark ? 'night' : 'day';
     root.dataset.mode = dark ? 'dark' : 'light';
     root.dataset.accent = l?.accent ?? 'sage';
     root.dataset.design = design;
     root.dataset.layout = layout;
     const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
     if (bg) for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = bg;
-  }, [dark, l?.accent, design, layout]);
+  }, [dark, themeIsDark, l?.accent, design, layout]);
 
   // The page-wide menu: a link's own items, then what the panel's header offers (Check now), then the portal.
   const backgroundMenu = menuProps(

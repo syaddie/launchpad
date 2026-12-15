@@ -5,7 +5,7 @@
 // layout.ts, so nothing here can leave Home short of a panel.
 import { useState, type DragEvent } from 'react';
 import type { DesignKey, HomeLayouts, Prefs } from '../../../shared/types';
-import { AREA_NAMES, COLUMN_MAX, COLUMNS_MAX, arrangeColumns, columnsFor, designAreas, focusOrder, narrowOrder, type Area } from '../layout';
+import { areaName, COLUMN_MAX, COLUMNS_MAX, arrangeColumns, columnsFor, designAreas, focusOrder, narrowOrder, type Area } from '../layout';
 import { closeMenu, menuProps, openMenu, type MenuItem } from './ContextMenu';
 
 type Key = DesignKey | 'narrow';
@@ -51,7 +51,7 @@ export function HomeArrangement({ prefs, onPrefs, design, designName }: { prefs:
   const hideItem = (a: Area): MenuItem => {
     const k = HIDE_KEY[a];
     if (!k) return null;
-    const name = k === 'panel:photos' ? 'Photos' : AREA_NAMES[a];
+    const name = k === 'panel:photos' ? 'Photos' : areaName(a, design);
     return isHidden(a)
       ? { label: `Show ${name}`, icon: 'ph-eye', onSelect: () => onPrefs({ ...prefs, hidden: prefs.hidden.filter((h) => h !== k) }) }
       : { label: `Hide ${name}`, icon: 'ph-eye-slash', onSelect: () => onPrefs({ ...prefs, hidden: [...prefs.hidden, k] }) };
@@ -60,7 +60,7 @@ export function HomeArrangement({ prefs, onPrefs, design, designName }: { prefs:
   /** One panel's row: the buttons, its ⋯ and right-click menu, and dragging. */
   /** `dropOn` gets the panel dropped onto this row. */
   const row = (a: Area, i: number, count: number, items: MenuItem[], moves: { up: () => void; down: () => void; dropOn: (dropped: Area) => void }, listKey: string) => {
-    const name = AREA_NAMES[a];
+    const name = areaName(a, design);
     const id = `${listKey}:${a}`;
     const other = dragging && dragging.list === listKey && dragging.a !== a ? dragging.a : null;
     return (
@@ -231,7 +231,7 @@ export function HomeArrangement({ prefs, onPrefs, design, designName }: { prefs:
             <span key={k} className="arrange-map-col">
               {c.map((a) => (
                 <span key={a} className={isHidden(a) ? 'off' : ''}>
-                  {AREA_NAMES[a]}
+                  {areaName(a, design)}
                 </span>
               ))}
             </span>
@@ -279,7 +279,7 @@ export function HomeArrangement({ prefs, onPrefs, design, designName }: { prefs:
       <div className="drawer-section">
         <div className="drawer-label">On a phone</div>
         <p className="meta" style={{ margin: 0 }}>
-          One column, top to bottom. Vista and Poster use this order on a narrow screen.
+          One column, top to bottom. Cockpit, Vista and Poster use this order on a narrow screen.
         </p>
         {orderList('narrow', phoneAll.filter((a) => phoneAreas.has(a)), phoneAll, 'Phone order')}
         {resetButton('narrow', !!saved.narrow)}

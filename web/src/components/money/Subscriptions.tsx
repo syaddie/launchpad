@@ -65,7 +65,7 @@ export function Subscriptions({ money, today, onChange, onOpenMonth, notify }: {
                 <col style={{ width: 92 }} />
                 <col style={{ width: 150 }} />
                 <col style={{ width: 110 }} />
-                <col style={{ width: 140 }} />
+                <col style={{ width: 164 }} />
                 <col style={{ width: 76 }} />
                 <col style={{ width: 70 }} />
               </colgroup>

@@ -13,6 +13,7 @@ import { closeMenu, ContextMenuHost, copyText, menuProps, placeOf } from './comp
 import { DESIGNS, Drawer, PANEL_ROWS, SettingsDrawer, type SettingsTab } from './components/Drawers';
 import { FocusHome, type FocusTabInfo } from './components/FocusHome';
 import { HeroPanel } from './components/Hero';
+import { Instruments } from './components/cockpit/Instruments';
 import { MissionHero } from './components/mission/Hero';
 import { MissionHome } from './components/mission/MissionHome';
 import { Mark } from './components/mission/Mark';
@@ -185,15 +186,18 @@ export function App({ cached }: { cached: AppState | null }) {
   const design: DesignKey = localDesign || knownDesign(data.prefs.design);
   // A theme from a newer version follows the device; Follow the sun changes at sunrise and sunset (theme.ts).
   const theme = knownTheme(data.prefs.theme);
-  const dark = themeDark(theme, systemDark, useSunDown(theme === 'sun'));
+  const themeIsDark = themeDark(theme, systemDark, useSunDown(theme === 'sun'));
+  // Cockpit is dark by day too: there the theme only turns its cabin lights up or down (cockpit.css).
+  const dark = themeIsDark || design === 'cockpit';
   useLayoutEffect(() => {
+    document.documentElement.dataset.cabin = themeIsDark ? 'night' : 'day';
     document.documentElement.dataset.mode = dark ? 'dark' : 'light';
     document.documentElement.dataset.accent = data.prefs.accent;
     document.documentElement.dataset.design = design;
     // A phone's status bar and an installed app's title bar take the design's own page colour.
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
     if (bg) for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = bg;
-  }, [dark, data.prefs.accent, design]);
+  }, [dark, themeIsDark, data.prefs.accent, design]);
   // On the page too, so drawers drawn outside .lp-root (portals) get the phone's layout.
   useLayoutEffect(() => {
     document.documentElement.dataset.layout = layout;
@@ -564,9 +568,9 @@ export function App({ cached }: { cached: AppState | null }) {
   );
   // Vista's photos are its wallpaper; Focus has room for one beside the tabs.
   if (photoCount > 0 && design !== 'vista') shown.add('photo');
-  if (photoCount > 1 && design !== 'vista' && design !== 'focus') shown.add('photo2');
-  // Focus opens with a clock tile.
-  if (design === 'focus') shown.add('hero');
+  if (photoCount > 1 && design !== 'vista' && design !== 'focus' && design !== 'cockpit') shown.add('photo2');
+  // Focus opens with a clock tile, Cockpit with its instruments.
+  if (design === 'focus' || design === 'cockpit') shown.add('hero');
   const weatherOn = !!data.prefs.weatherArea && !hidden.has('top:weather');
   const grid = gridLayout(layout, shown, design, data.prefs.homeLayouts);
   const smokesToday = smokesOn(data.smokes, now).length;
@@ -600,7 +604,20 @@ export function App({ cached }: { cached: AppState | null }) {
       addEvent={<AddEvent data={data} now={now} focusSignal={addEventSignal} onAdd={google.addEvent} onConnect={connect} />}
     />
   );
-  const heroPanel = <HeroPanel data={data} now={now} extras={extras.join(' · ')} />;
+  const heroPanel =
+    design === 'cockpit' ? (
+      <Instruments
+        data={data}
+        now={now}
+        smokesToday={smokesToday}
+        weatherOn={weatherOn}
+        onView={setView}
+        onLogSmoke={logSmoke}
+        onAddEvent={data.google.connected && data.prefs.sources.calendar && shown.has('today') ? () => setAddEventSignal((n) => n + 1) : undefined}
+      />
+    ) : (
+      <HeroPanel data={data} now={now} extras={extras.join(' · ')} />
+    );
   const noPanels = (
     <div className="panel" style={{ gridColumn: '1 / -1' }}>
       <div className="empty">
@@ -660,7 +677,7 @@ export function App({ cached }: { cached: AppState | null }) {
   };
 
   const paletteCtx: PaletteContext = {
-    data, now, view, dark, design, localDesign, smokesToday, inboxCount, courseName, setView, setPrefs, setLocalDesign, logSmoke,
+    data, now, view, dark: themeIsDark, design, localDesign, smokesToday, inboxCount, courseName, setView, setPrefs, setLocalDesign, logSmoke,
     openWeight: () => (setView('training'), setWeightSignal((n) => n + 1)),
     addCountdown: () => (setView('you'), setAddCountdown((n) => n + 1)),
     addWork: () => (setView('learn'), setAddWorkSignal((n) => n + 1)),
@@ -772,7 +789,7 @@ export function App({ cached }: { cached: AppState | null }) {
         }
       />
       <div className="lp-inner">
-        <TopBar data={data} now={now} title={view === 'home' ? undefined : VIEWS.find((v) => v.key === view)?.name} subline={subline} search={search} onSearch={setSearch} searchRef={searchRef} smokesToday={smokesToday} onLogSmoke={logSmoke} onOpenTraining={() => setView('training')} onOpenLearn={() => setView('learn')} lost={!!serverIssue} waiting={waiting} lead={design === 'mission' && view === 'home' ? <MissionHero data={data} now={now} extras={extras.join(' · ')} /> : undefined} />
+        <TopBar data={data} now={now} title={view === 'home' ? undefined : VIEWS.find((v) => v.key === view)?.name} subline={subline} search={search} onSearch={setSearch} searchRef={searchRef} smokesToday={smokesToday} onLogSmoke={logSmoke} onOpenTraining={() => setView('training')} onOpenLearn={() => setView('learn')} lost={!!serverIssue} waiting={waiting} lead={(design === 'mission' || design === 'cockpit') && view === 'home' ? <MissionHero data={data} now={now} extras={extras.join(' · ')} /> : undefined} />
         {/* Mission brings it down and takes it back up (mission.css, LOSS OF SIGNAL); the others show and hide it. */}
         <Presence show={!!serverIssue}>{serverIssue && <ServerBanner issue={serverIssue} waiting={waiting} onRetry={() => refresh()} />}</Presence>
         <ErrorBoundary resetKey={view}>

@@ -23,7 +23,7 @@ export interface BuzzWhen {
   visible: boolean;
   /** Less motion is asked for. */
   still: boolean;
-  /** The page is in Mission. */
+  /** The page is in Mission, or in Cockpit, which shares its launches and lock-ons. */
   mission: boolean;
   since: number;
 }
@@ -75,7 +75,7 @@ export function buzz(kind: BuzzKind): boolean {
     on: vibrateOn(),
     visible: document.visibilityState === 'visible',
     still: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    mission: document.documentElement.dataset.design === 'mission',
+    mission: ['mission', 'cockpit'].includes(document.documentElement.dataset.design ?? ''),
     since: now - last,
   });
   if (!pattern) return false;

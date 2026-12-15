@@ -588,6 +588,10 @@ textarea.input { height: auto; padding-block: 8px; line-height: 1.45; }
 .event-more .line { display: flex; gap: 5px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
 .event-more .desc { white-space: pre-line; text-wrap: pretty; overflow-wrap: anywhere; }
 
+/* A duotone icon is two glyphs on top of each other. Where its width is set, the wide layout's zoom can round it a hair
+   too narrow for both, and the second dropped to a line of its own. */
+.ph-duotone { white-space: nowrap; }
+
 /* ---------- add rows (Today's add-an-event) and group labels ---------- */
 
 .task-add { display: flex; align-items: center; gap: 10px; padding: 6px 10px; margin-bottom: 5px; border-radius: var(--r); }
