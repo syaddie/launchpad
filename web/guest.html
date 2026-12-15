@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@200..700&family=Geist+Mono:wght@400&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400..700&family=Archivo:wght@400..900&family=Atkinson+Hyperlegible+Next:wght@400..700&family=Atkinson+Hyperlegible+Mono:wght@500&family=Doto:wght@800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@200..700&family=Geist+Mono:wght@400&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400..700&family=Archivo:wght@400..900&family=Atkinson+Hyperlegible+Next:wght@400..700&family=Atkinson+Hyperlegible+Mono:wght@500&family=Doto:wght@800&family=Jost:wght@300..600&display=swap"
     />
     <script>
       // The look the last visit was given (the owner's design, accent and theme), before first paint, so it never flashes the wrong colours.
@@ -24,7 +24,7 @@
         try { l = (JSON.parse(localStorage.getItem('launchpad:guest-music') || '{}') || {}).look || {}; } catch (e) {}
         var d = l.design || 'mission';
         // A layout that's since been retired shows the default (shared/types.ts, DESIGN_KEYS).
-        if (['mission', 'vista', 'focus', 'poster'].indexOf(d) < 0) d = 'mission';
+        if (['mission', 'orbit', 'vista', 'focus', 'poster'].indexOf(d) < 0) d = 'mission';
         var t = l.theme || 'system';
         // Follow the sun: dark from about 19:10 to 07:00 in Singapore (within a quarter of an hour all year). Only for this
         // first paint; the page then uses the day's own sunrise and sunset (web/src/theme.ts). A theme this page doesn't

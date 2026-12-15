@@ -4,6 +4,8 @@ import { VIEWS } from '../components/Rail';
 
 export interface ShortcutState {
   view: ViewKey;
+  /** Esc leads back Home from here (on the Orbit map, from its Calendar, Notepad and Photos too, which are Home's). */
+  away: boolean;
   /** Changes the view, with its motion (App). */
   setView: (v: ViewKey) => void;
   palette: boolean;
@@ -27,7 +29,7 @@ export function useShortcuts(state: ShortcutState) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const { view, setView, palette, setPalette, shortcuts, drawer, focus } = s.current;
+      const { view, away, setView, palette, setPalette, shortcuts, drawer, focus } = s.current;
       // Keys typed into the server terminal belong to the shell: Esc for vim, Ctrl K to cut a line.
       if ((e.target as HTMLElement).closest?.('.xterm')) return;
       // ⌘K / Ctrl K works everywhere, even while typing.
@@ -40,7 +42,7 @@ export function useShortcuts(state: ShortcutState) {
         if (palette) setPalette(false);
         else if (drawer) s.current.closeDrawer();
         else if (focus) s.current.closeFocus();
-        else if (view !== 'home') setView('home');
+        else if (away) setView('home');
         return;
       }
       const t = e.target as HTMLElement;

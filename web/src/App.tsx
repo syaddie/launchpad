@@ -16,7 +16,8 @@ import { HeroPanel } from './components/Hero';
 import { MissionHero } from './components/mission/Hero';
 import { MissionHome } from './components/mission/MissionHome';
 import { Mark } from './components/mission/Mark';
-import { MissionScene } from './components/mission/Scene';
+import { MissionScene, useSitePower } from './components/mission/Scene';
+import { OrbitLead, OrbitSpace, type Body } from './components/orbit/OrbitSpace';
 import { FocusView, Notes } from './components/Notes';
 import { Palette } from './components/Palette';
 import { PhotoPanel, shrinkImage, usePhotoSlots, Wallpaper } from './components/Photos';
@@ -34,10 +35,14 @@ import { useTabTitle } from './hooks/useTabTitle';
 import { useShortcuts } from './hooks/useShortcuts';
 import { useSidewaysWheel } from './hooks/useSidewaysWheel';
 import { useFlash, useToast } from './hooks/useToast';
+import { useHomeSpot, useWatches } from './hooks/useOrbit';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Presence } from './components/Motion';
 import { focusOrder, focusTab, gridLayout, type Area, type FocusTab } from './layout';
 import { skyWeather } from './mission';
+import { isHomeSpot, WORLDS, worldOf, type Place } from './orbit';
+import { orbitMoons } from './orbitMoons';
+import { pulls } from './orbitPull';
 import { loadable } from './loadable';
 import { viewStep } from './motion';
 import { endOpening, viewTransition } from './viewTransition';
@@ -104,12 +109,23 @@ function moveView(from: ViewKey, to: ViewKey, apply: () => void) {
     viewTransition(viewStep(from, to), apply);
   };
   const code = VIEW_CODE[to];
+  // The Orbit map flies there itself (OrbitSpace.tsx), so the view only has to be on its way.
+  if (document.documentElement.dataset.design === 'orbit') {
+    code?.preload().catch(() => {});
+    return apply();
+  }
   if (!code || code.ready()) go();
   else Promise.race([code.preload(), new Promise((r) => window.setTimeout(r, CODE_WAIT_MS))]).then(go, go);
 }
 
 export function App({ cached }: { cached: AppState | null }) {
-  const [view, setView] = useHashView(moveView);
+  const { spot, openSpot, leaveSpot } = useHomeSpot();
+  const [view, moveTo] = useHashView(moveView);
+  const setView = (v: ViewKey) => {
+    // Home, from one of the Orbit map's places on it, is the whole map.
+    if (v === 'home') leaveSpot(view === 'home');
+    moveTo(v);
+  };
   const [palette, setPalette] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [addCountdown, setAddCountdown] = useState(0);
@@ -118,6 +134,8 @@ export function App({ cached }: { cached: AppState | null }) {
   const [addEventSignal, setAddEventSignal] = useState(0);
   const [digestTab, setDigestTab] = useState<{ tab: 'archive' | 'reading'; n: number } | null>(null);
   const [serverTab, setServerTab] = useState<{ tab: ServerTab; n: number } | null>(null);
+  // Goes up as one of Money's tabs is opened from the Orbit map, so the view starts on it even when it's still in sight.
+  const [moneyOpen, setMoneyOpen] = useState(0);
   const [learnNoteBusy, setLearnNoteBusy] = useState(false);
   const [digestBusy, setDigestBusy] = useState(false);
   const [reviewBusy, setReviewBusy] = useState(false);
@@ -199,8 +217,21 @@ export function App({ cached }: { cached: AppState | null }) {
     document.documentElement.dataset.layout = layout;
   }, [layout]);
 
+  // The Orbit map: where you are on it, or null with the whole map in view.
+  const orbit = design === 'orbit';
+  const place: Place | null = !orbit ? null : view !== 'home' ? view : spot;
+  const flyTo = (p: Place | null) => {
+    if (!p) setView('home');
+    else if (isHomeSpot(p)) {
+      openSpot(p);
+      moveTo('home');
+    } else setView(p);
+  };
+  const orbitDown = useSitePower(orbit && !data.prefs.hidden.includes('view:server'));
+  const orbitWatches = useWatches(orbit && !data.prefs.hidden.includes('view:music'));
+
   // A right-click menu belongs to the view it was opened in.
-  useEffect(() => closeMenu(), [view]);
+  useEffect(() => closeMenu(), [view, place]);
 
   // Pick up anything the hourly digest run (or the inbox's) wrote since the last poll.
   useEffect(() => {
@@ -525,6 +556,7 @@ export function App({ cached }: { cached: AppState | null }) {
   useSidewaysWheel();
   useShortcuts({
     view, setView, palette, setPalette, shortcuts, setShortcuts,
+    away: view !== 'home' || place !== null,
     drawer: !!drawer, closeDrawer: () => setDrawer(null),
     focus, closeFocus: () => setFocus(false),
     searchRef, logSmoke,
@@ -542,6 +574,7 @@ export function App({ cached }: { cached: AppState | null }) {
       if (next.conferenceType) subline += ` · ${next.conferenceType}`;
     } else subline = 'Nothing else on today';
   }
+  const nextUp = subline;
   // The tail of the summary line, which Focus's clock tile shows under the next event.
   const extras: string[] = [];
   const soon = data.prefs.hidden.includes('top:countdown') ? '' : nearestCountdown(data.countdowns, now);
@@ -667,10 +700,11 @@ export function App({ cached }: { cached: AppState | null }) {
     startStudy, stopStudy, logStudy, setWeight, runSpeedTest, openServerTab,
     addEvent: google.addEvent,
     // The field is in the Today panel.
-    openAddEvent: shown.has('today') ? () => (setView('home'), setHomeTab('today'), setAddEventSignal((n) => n + 1)) : undefined,
+    openAddEvent: orbit ? () => (flyTo('today'), setAddEventSignal((n) => n + 1)) : shown.has('today') ? () => (setView('home'), setHomeTab('today'), setAddEventSignal((n) => n + 1)) : undefined,
+    spots: orbit ? WORLDS.filter((w) => isHomeSpot(w.key) && w.key !== place).map((w) => ({ name: w.name, icon: w.icon, open: () => flyTo(w.key) })) : undefined,
     refreshInbox,
     openDigestTab: (tab) => (setView('digest'), setDigestTab((t) => ({ tab, n: (t?.n ?? 0) + 1 }))),
-    openNote: (id: string) => (pickNote(id), setHomeTab('notes'), setView('home')),
+    openNote: (id: string) => (pickNote(id), setHomeTab('notes'), orbit ? flyTo('notes') : setView('home')),
     showShortcuts: () => setShortcuts(true),
     openSettings: () => setDrawer({ type: 'settings' }),
     toggleHidden,
@@ -712,6 +746,7 @@ export function App({ cached }: { cached: AppState | null }) {
         view === 'home' && design === 'vista' && !place && photoCount > 1 && { label: 'Next photo', icon: 'ph-caret-right', onSelect: () => photoSlots.step(0, 1) },
         view === 'home' && design === 'vista' && !place && photoCount > 0 && { label: 'Manage photos…', icon: 'ph-images', onSelect: () => setDrawer({ type: 'settings', tab: 'photos' }) },
         'sep',
+        place && { label: 'Back to the map', icon: 'ph-planet', onSelect: () => flyTo(null) },
         !palette && { label: 'Command palette', icon: 'ph-command', onSelect: () => setPalette(true) },
         !shortcuts && { label: 'Keyboard shortcuts', icon: 'ph-keyboard', onSelect: () => setShortcuts(true) },
         'sep',
@@ -722,60 +757,34 @@ export function App({ cached }: { cached: AppState | null }) {
     { root: true },
   );
 
-  return (
-    <div ref={rootRef} className="lp-root" data-layout={layout} data-design={design} data-view={view} {...backgroundMenu}>
-      {design === 'vista' && <Wallpaper photos={photoCount > 0 ? data.photos : []} index={photoSlots.shown[0]} onNext={() => photoSlots.step(0, 1)} />}
-      {design === 'mission' && (
-        <MissionScene
-          now={now}
-          dark={dark}
-          narrow={layout === 'narrow'}
-          home={view === 'home'}
-          events={data.google.connected && data.prefs.sources.calendar ? todayAgenda(data, now).todays.map((e) => ({ id: e.id, at: e.s, end: e.e, name: e.title })) : []}
-          wx={skyWeather(weatherOn ? data.weather.now?.forecast : null)}
-          launch={launches}
-          power={!data.prefs.hidden.includes('view:server')}
-        />
-      )}
-      <div className="lp-shell">
-      <Rail
-        view={view}
-        hidden={data.prefs.hidden}
-        badges={{ inbox: inboxCount }}
-        onView={setView}
-        onHide={(v) => {
-          const before = data.prefs;
-          setPrefs({ ...before, hidden: [...before.hidden.filter((h) => h !== `view:${v}`), `view:${v}`] });
-          showToast(`Hid ${VIEWS.find((x) => x.key === v)?.name} from the rail. ⌘K still opens it.`, { label: 'Undo', run: () => setPrefs(before) });
-        }}
-        onPalette={() => setPalette(true)} onSettings={() => setDrawer({ type: 'settings' })}
-        brand={
-          design === 'mission' ? (
-            // The mark goes Home, and launches when it's already there.
-            <button
-              className="ms-brand"
-              title={view === 'home' ? 'Launch' : 'Home'}
-              aria-label={view === 'home' ? 'Launchpad. Launch the rocket.' : 'Launchpad. Go Home.'}
-              onClick={() => (view === 'home' ? setLaunches((n) => n + 1) : setView('home'))}
-              {...menuProps(
-                () => [
-                  view !== 'home' && { label: 'Go Home', icon: 'ph-house', onSelect: () => setView('home') },
-                  { label: 'Launch the rocket', icon: 'ph-rocket-launch', onSelect: () => (setView('home'), window.setTimeout(() => setLaunches((n) => n + 1), view === 'home' ? 0 : 700)) },
-                ],
-                'Launchpad',
-              )}
-            >
-              <Mark small liftoff={launches} />
-              <span>Launchpad</span>
-            </button>
-          ) : undefined
-        }
-      />
-      <div className="lp-inner">
-        <TopBar data={data} now={now} title={view === 'home' ? undefined : VIEWS.find((v) => v.key === view)?.name} subline={subline} search={search} onSearch={setSearch} searchRef={searchRef} smokesToday={smokesToday} onLogSmoke={logSmoke} onOpenTraining={() => setView('training')} onOpenLearn={() => setView('learn')} lost={!!serverIssue} waiting={waiting} lead={design === 'mission' && view === 'home' ? <MissionHero data={data} now={now} extras={extras.join(' · ')} /> : undefined} />
-        {/* Mission brings it down and takes it back up (mission.css, LOSS OF SIGNAL); the others show and hide it. */}
-        <Presence show={!!serverIssue}>{serverIssue && <ServerBanner issue={serverIssue} waiting={waiting} onRetry={() => refresh()} />}</Presence>
-        <ErrorBoundary resetKey={view}>
+  const topBar = (
+    <TopBar data={data} now={now} title={view === 'home' ? undefined : VIEWS.find((v) => v.key === view)?.name} subline={subline} search={search} onSearch={setSearch} searchRef={searchRef} smokesToday={smokesToday} onLogSmoke={logSmoke} onOpenTraining={() => setView('training')} onOpenLearn={() => setView('learn')} lost={!!serverIssue} waiting={waiting} lead={orbit ? <OrbitLead lines={[[nextUp, 'today'], [extras.join(' · '), 'you']]} onGo={flyTo} /> : design === 'mission' && view === 'home' ? <MissionHero data={data} now={now} extras={extras.join(' · ')} /> : undefined} />
+  );
+  const banner = <Presence show={!!serverIssue}>{serverIssue && <ServerBanner issue={serverIssue} waiting={waiting} onRetry={() => refresh()} />}</Presence>;
+  /** What's at one of the Orbit map's places that isn't a view: the panel the other layouts have on Home. */
+  const spotPanel =
+    place === 'today' ? (
+      todayPanel
+    ) : place === 'notes' ? (
+      notesPanel
+    ) : data.photos.length ? (
+      <>
+        {photoPanel('photo')}
+        {data.photos.length > 1 && photoPanel('photo2')}
+      </>
+    ) : (
+      <div className="panel">
+        <div className="empty">
+          <EmptyArt kind="away" />
+          <p>No photos yet. Add some and they’ll live here.</p>
+          <button className="btn btn-secondary" onClick={() => setDrawer({ type: 'settings', tab: 'photos' })}>
+            Add photos
+          </button>
+        </div>
+      </div>
+    );
+  const viewBody = (
+        <ErrorBoundary resetKey={place ?? view}>
         <Suspense fallback={<main className="view-loading" aria-busy="true" />}>
         {view === 'digest' ? (
           <Digest data={data} now={now} busy={digestBusy} onRefresh={refreshDigest} onSubjects={setDigestSubjects} onMerge={merge} onLists={(newsLists) => update((d) => ({ ...d, newsLists }))} notify={showToast} tabSignal={digestTab} />
@@ -831,11 +840,13 @@ export function App({ cached }: { cached: AppState | null }) {
             notify={showToast}
           />
         ) : view === 'money' ? (
-          <MoneyView money={data.money} now={now} saved={moneySaved} onChange={setMoney} onImport={importMoney} notify={showToast} together={layout !== 'narrow'} bills={data.bills} onDropBill={google.dismissBill} />
+          <MoneyView key={moneyOpen} money={data.money} now={now} saved={moneySaved} onChange={setMoney} onImport={importMoney} notify={showToast} together={layout !== 'narrow'} bills={data.bills} onDropBill={google.dismissBill} />
         ) : view === 'music' ? (
           <MusicView now={now} notify={showToast} />
         ) : view === 'server' ? (
           <Server data={data} now={now} openTab={serverTab} onOpenSettings={() => setDrawer({ type: 'settings' })} onPinFolders={(pinnedFolders) => setPrefs({ ...data.prefs, pinnedFolders })} onAutoUnpack={(autoUnpack) => setPrefs({ ...data.prefs, autoUnpack })} split={layout !== 'narrow'} />
+        ) : place ? (
+          <main className={`ob-one ob-${place}`}>{spotPanel}</main>
         ) : (
           design === 'mission' ? (
             <MissionHome
@@ -870,8 +881,112 @@ export function App({ cached }: { cached: AppState | null }) {
         )}
         </Suspense>
         </ErrorBoundary>
+  );
+
+  // ---------- the Orbit map ----------
+
+  const orbitPulls = orbit ? pulls(data, now, { down: orbitDown, lost: !!serverIssue, watches: orbitWatches }) : null;
+  const orbitBodies: Body[] = orbitPulls
+    ? WORLDS.map((w) => ({
+        key: w.key,
+        pull: orbitPulls[w.key],
+        hidden: hidden.has(w.hide),
+        moons: orbitMoons(w.key, data, now, {
+          fly: flyTo,
+          openNote: paletteCtx.openNote,
+          openServerTab,
+          openMoneyTab: (tab) => (localSet('moneyTab', tab), setMoneyOpen((n) => n + 1), setView('money')),
+          openDigestTab: paletteCtx.openDigestTab,
+          openCourse: (id) => (setView('learn'), setDrawer({ type: 'course', id })),
+          openLift: (title) => (setView('training'), setDrawer({ type: 'exercise', title })),
+        }),
+      }))
+    : [];
+  const hideWorld = (p: Place) => {
+    const before = data.prefs;
+    const w = worldOf(p);
+    if (place === p) flyTo(null);
+    setPrefs({ ...before, hidden: [...before.hidden.filter((h) => h !== w.hide), w.hide] });
+    showToast(`Took ${w.name} off the map. ⌘K still flies there.`, { label: 'Undo', run: () => setPrefs(before) });
+  };
+
+  return (
+    <div ref={rootRef} className="lp-root" data-layout={layout} data-design={design} data-view={view} {...backgroundMenu}>
+      {design === 'vista' && <Wallpaper photos={photoCount > 0 ? data.photos : []} index={photoSlots.shown[0]} onNext={() => photoSlots.step(0, 1)} />}
+      {design === 'mission' && (
+        <MissionScene
+          now={now}
+          dark={dark}
+          narrow={layout === 'narrow'}
+          home={view === 'home'}
+          events={data.google.connected && data.prefs.sources.calendar ? todayAgenda(data, now).todays.map((e) => ({ id: e.id, at: e.s, end: e.e, name: e.title })) : []}
+          wx={skyWeather(weatherOn ? data.weather.now?.forecast : null)}
+          launch={launches}
+          power={!data.prefs.hidden.includes('view:server')}
+        />
+      )}
+      {orbit ? (
+        <OrbitSpace
+          bodies={orbitBodies}
+          place={place}
+          onGo={flyTo}
+          onHide={hideWorld}
+          now={now}
+          dark={dark}
+          narrow={layout === 'narrow'}
+          bar={topBar}
+          banner={banner}
+          events={data.google.connected && data.prefs.sources.calendar ? todayAgenda(data, now).todays.map((e) => ({ id: e.id, name: e.title, start: e.s, end: e.e, color: data.calendars.find((c) => c.id === e.calendarId)?.color || 'var(--t2)' })) : []}
+          photo={data.photos[photoSlots.shown[0]]}
+          onPalette={() => setPalette(true)}
+          onSettings={(tab) => setDrawer({ type: 'settings', tab })}
+          covered={palette || shortcuts || !!drawer || focus}
+        >
+          {viewBody}
+        </OrbitSpace>
+      ) : (
+      <div className="lp-shell">
+      <Rail
+        view={view}
+        hidden={data.prefs.hidden}
+        badges={{ inbox: inboxCount }}
+        onView={setView}
+        onHide={(v) => {
+          const before = data.prefs;
+          setPrefs({ ...before, hidden: [...before.hidden.filter((h) => h !== `view:${v}`), `view:${v}`] });
+          showToast(`Hid ${VIEWS.find((x) => x.key === v)?.name} from the rail. ⌘K still opens it.`, { label: 'Undo', run: () => setPrefs(before) });
+        }}
+        onPalette={() => setPalette(true)} onSettings={() => setDrawer({ type: 'settings' })}
+        brand={
+          design === 'mission' ? (
+            // The mark goes Home, and launches when it's already there.
+            <button
+              className="ms-brand"
+              title={view === 'home' ? 'Launch' : 'Home'}
+              aria-label={view === 'home' ? 'Launchpad. Launch the rocket.' : 'Launchpad. Go Home.'}
+              onClick={() => (view === 'home' ? setLaunches((n) => n + 1) : setView('home'))}
+              {...menuProps(
+                () => [
+                  view !== 'home' && { label: 'Go Home', icon: 'ph-house', onSelect: () => setView('home') },
+                  { label: 'Launch the rocket', icon: 'ph-rocket-launch', onSelect: () => (setView('home'), window.setTimeout(() => setLaunches((n) => n + 1), view === 'home' ? 0 : 700)) },
+                ],
+                'Launchpad',
+              )}
+            >
+              <Mark small liftoff={launches} />
+              <span>Launchpad</span>
+            </button>
+          ) : undefined
+        }
+      />
+      <div className="lp-inner">
+        {topBar}
+        {/* Mission brings it down and takes it back up (mission.css, LOSS OF SIGNAL); the others show and hide it. */}
+        {banner}
+        {viewBody}
       </div>
       </div>
+      )}
 
       {/* Each of these animates out before it goes (Presence, motion.css). */}
       <Presence show={!!(drawer && drawerTitle)}>

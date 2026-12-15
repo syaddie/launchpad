@@ -539,6 +539,7 @@ const SETTINGS_TABS: { key: SettingsTab; name: string }[] = [
 
 export const DESIGNS: { key: DesignKey; name: string; blurb: string }[] = [
   { key: 'mission', name: 'Mission', blurb: 'A launch site: a sky that follows the hour and the weather, your day climbing across it, a launch clock to what’s next, and your photos as the ground under it, with glass panels standing on them. Follows Theme.' },
+  { key: 'orbit', name: 'Orbit map', blurb: 'No pages: your calendar, money, training and the rest are planets round one star, and you fly between them. What needs you drifts closer, bigger and brighter. Zoom into one and you land on it. Follows Theme and Accent.' },
   { key: 'vista', name: 'Vista', blurb: 'Your photos as the backdrop, frosted-glass panels, and a big clock and search in the middle. Follows Theme and Accent.' },
   { key: 'focus', name: 'Focus', blurb: 'The clock and what’s next on the left; Today and the Notepad one at a time behind tabs, with room to breathe. Follows Theme and Accent.' },
   { key: 'poster', name: 'Poster', blurb: 'Big type, hard rules and one red: a Swiss poster. Numbered panels and a solid nav bar. Follows Theme.' },
