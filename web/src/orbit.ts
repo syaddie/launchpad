@@ -303,7 +303,7 @@ export function mixHex(a: string, b: string, t: number): string {
 export function groundTokens(p: Place, dark: boolean): Record<'--bg' | '--sf' | '--rz' | '--well', string> {
   const bg = worldOf(p).ground[dark ? 0 : 1];
   return dark
-    ? { '--bg': bg, '--sf': mixHex(bg, '#ffffff', 0.04), '--rz': mixHex(bg, '#ffffff', 0.085), '--well': mixHex(bg, '#ffffff', 0.05) }
+    ? { '--bg': bg, '--sf': mixHex(bg, '#ffffff', 0.062), '--rz': mixHex(bg, '#ffffff', 0.1), '--well': mixHex(bg, '#ffffff', 0.062) }
     : { '--bg': bg, '--sf': mixHex(bg, '#ffffff', 0.58), '--rz': mixHex(bg, '#ffffff', 0.9), '--well': mixHex(bg, '#ffffff', 0.55) };
 }
 

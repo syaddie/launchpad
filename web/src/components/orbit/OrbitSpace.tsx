@@ -6,7 +6,7 @@
 // One loop moves it all (`frame`): the camera, then the bodies, then the labels and the view, then the picture
 // (planets.ts). It runs while the map's in sight, at half speed when nothing is happening, and stops once you've landed.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Photo } from '../../../../shared/types';
 import { localGet, localSet, photoUrl } from '../../api';
 import {
@@ -16,7 +16,7 @@ import {
 import type { Moon } from '../../orbitMoons';
 import type { Pull } from '../../orbitPull';
 import { hm } from '../../util';
-import { menuProps } from '../ContextMenu';
+import { copyText, menuProps } from '../ContextMenu';
 import { Planets, type Sphere } from './planets';
 
 export interface Body {
@@ -67,14 +67,16 @@ const TUG = 420;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable || !!t.closest('.xterm'));
 
-type At = Pt & { r: number; u: number };
+/** Where a body is now, its pull as it eases, and how far it has risen to being pointed at (0 to 1). */
+type At = Pt & { r: number; u: number; on: number };
 interface Engine {
   w: number;
   h: number;
   cam: Cam;
   /** Where a camera moved by hand is heading; it eases there. */
   goal: Cam;
-  fly: { at: (t: number) => Cam; ms: number; t: number; to: Place | null } | null;
+  /** `ease` is 0 from rest; from a moving camera, how hard it's already going, so it doesn't stop to turn round. */
+  fly: { at: (t: number) => Cam; ms: number; t: number; to: Place | null; ease: number } | null;
   pos: Map<Place, At>;
   time: number;
   last: number;
@@ -90,21 +92,26 @@ interface Engine {
   swallow: boolean;
   tug: number;
   tugAt: number;
+  /** A finger is doing the pulling. */
+  held: boolean;
   /** The zoom the words were last drawn at. */
   drawnAt: number;
   tugOk: boolean;
+  /** A trackpad goes on scrolling after the fingers lift: what's left over when a flight ends is let run out. */
+  wheelAt: number;
+  coast: boolean;
   /** On a phone, how far the page has scrolled, up to where the horizon's gone: the ground comes up with it. */
   sink: number;
   gl: Planets | null;
 }
 
 /** What's next and the nearest countdown, a line each, on the star. */
-export const OrbitLead = ({ lines }: { lines: string[] }) => (
+export const OrbitLead = ({ lines, onGo }: { lines: [text: string, to: Place][]; onGo: (p: Place) => void }) => (
   <div className="subline">
-    {lines.filter(Boolean).map((l) => (
-      <span key={l} title={l}>
+    {lines.filter(([l]) => l).map(([l, to]) => (
+      <button key={to} title={l} onClick={() => onGo(to)} {...menuProps(() => [{ label: `Fly to ${worldOf(to).name}`, icon: worldOf(to).icon, onSelect: () => onGo(to) }, { label: 'Copy', icon: 'ph-copy', onSelect: () => copyText(l) }], l)}>
         {l}
-      </span>
+      </button>
     ))}
   </div>
 );
@@ -129,10 +136,14 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
   const [visited, setVisited] = useState<Place[]>([]);
   if (place && !visited.includes(place)) setVisited([...visited, place]);
   const bodies = all.filter((b) => !b.hidden || visited.includes(b.key));
-  const node = useRef<ReactNode>(null);
-  if (place && place === shown) node.current = children;
+  const node = useRef<{ of: Place | null; view: ReactNode }>({ of: null, view: null });
+  if (place && place === shown) node.current = { of: place, view: children };
   const [hud, setHud] = useState<'star' | 'sky'>(place ? 'sky' : 'star');
   const [landed, setLanded] = useState(!!place);
+  // A view is built while the camera is still on its way, in slices between frames, so a big one doesn't hold up the
+  // flight. On the ground it's the view itself, as it is.
+  const built = useDeferredValue(node.current);
+  const ground = landed && place === shown ? node.current : built;
   const [landings, setLandings] = useState(() => Number(localGet('orbitLandings')) || 0);
 
   // ---------- where everything goes ----------
@@ -162,7 +173,7 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
   if (!engine.current) {
     engine.current = {
       w: size.w, h: size.h, cam: { ...OVERVIEW }, goal: { ...OVERVIEW }, fly: null, pos: new Map(), time: 0, last: 0, raf: 0, busy: 0, hover: null, look: { x: 0, y: 0 }, lookTo: { x: 0, y: 0 }, drag: null, touches: new Map(), pinch: 0,
-      swallow: false, tug: 0, tugAt: 0, tugOk: false, drawnAt: 1, sink: 0, gl: null,
+      swallow: false, tug: 0, tugAt: 0, held: false, tugOk: false, wheelAt: 0, coast: false, drawnAt: 1, sink: 0, gl: null,
     };
   }
   const E = engine.current;
@@ -178,9 +189,9 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
     E.raf = 0;
     const L = live.current;
     const calm = !E.fly && !E.drag && ts - E.busy > 1400;
-    // Nothing going on: every other frame is plenty for a slow turn.
-    if (calm && E.last && ts - E.last < 30) return schedule();
-    const dt = E.last ? Math.min(calm ? 0.07 : 0.034, (ts - E.last) / 1000) : 0.016;
+    // Nothing going on: every other frame is plenty for a slow turn, and fewer still once the page has been left open.
+    if (calm && E.last && ts - E.last < (ts - E.busy > 45_000 ? 78 : 30)) return schedule();
+    const dt = E.last ? Math.min(calm ? 0.1 : 0.034, (ts - E.last) / 1000) : 0.016;
     E.last = ts;
     const frozen = still();
     if (!frozen) E.time += dt;
@@ -193,7 +204,7 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
       const u = L.bodies.find((b) => b.key === s.key)?.pull.u ?? 0;
       const p = E.pos.get(s.key);
       // A body seen for the first time comes in from further out.
-      if (!p) E.pos.set(s.key, frozen || L.place ? { ...s, u } : { x: s.x * 1.9, y: s.y * 1.9, r: s.r * 0.4, u });
+      if (!p) E.pos.set(s.key, frozen || L.place ? { ...s, u, on: 0 } : { x: s.x * 1.9, y: s.y * 1.9, r: s.r * 0.4, u, on: 0 });
       else if (!E.fly) {
         p.x += (s.x - p.x) * k;
         p.y += (s.y - p.y) * k;
@@ -203,10 +214,12 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
       }
     }
 
+    for (const [key, p] of E.pos) p.on += ((E.hover === key ? 1 : 0) - p.on) * (frozen ? 1 : 1 - Math.exp(-dt * 13));
+
     // The camera: on a flight, held on the ground, or where a hand put it.
     if (E.fly) {
       E.fly.t = Math.min(1, E.fly.t + (dt * 1000) / E.fly.ms);
-      E.cam = E.fly.at(flyEase(E.fly.t));
+      E.cam = E.fly.at(E.fly.ease ? 1 - Math.pow(1 - E.fly.t, E.fly.ease) : flyEase(E.fly.t));
       if (E.fly.t >= 1) {
         const to = E.fly.to;
         E.fly = null;
@@ -223,7 +236,7 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
       if (s) {
         const rest = landing(s, E.w, E.h);
         rest.y += E.sink / rest.z;
-        if (ts - E.tugAt > 260) E.tug *= Math.exp(-dt * 9);
+        if (ts - E.tugAt > 260 && !E.held) E.tug *= Math.exp(-dt * 9);
         if (E.tug < 1) E.tug = 0;
         E.cam = { ...rest, z: rest.z * (1 - 0.1 * Math.min(1, E.tug / TUG)) };
       }
@@ -264,10 +277,15 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
       // Each one drifts a little on its own orbit; held still close up, where a drift would be a lurch.
       const sway = 3.2 / Math.max(1, cam.z * 1.4);
       const s = toScreen({ x: p.x + Math.sin(E.time * 0.31 + i * 2.1) * sway, y: p.y + Math.cos(E.time * 0.27 + i * 1.3) * sway }, cam, w, h);
-      const R = p.r * cam.z;
-      const on = E.hover === b.key;
-      const lit = Math.min(1.15, 0.36 + p.u * 0.78 + (on ? 0.3 : 0));
+      // Pointed at, it lifts toward you a little.
+      const R = p.r * cam.z * (1 + 0.08 * p.on * (1 - smooth(small * 0.08, small * 0.2, p.r * cam.z)));
+      const lit = Math.min(1.15, 0.36 + p.u * 0.78 + 0.3 * p.on);
       const settle = smooth(0.2, 0.86, R / landR);
+      // Lit from the star; as you come down, its day comes round to meet you, so you never land on the night side.
+      const sun = Math.atan2(-p.y, -p.x);
+      const round = Math.atan2(Math.sin(-Math.PI / 2 - sun), Math.cos(-Math.PI / 2 - sun)) * smooth(0.016, 0.1, R / landR);
+      const lx = Math.cos(sun + round);
+      const ly = Math.sin(sun + round);
       const ground = L.dark ? W.ground[0] : W.ground[1];
       const close = smooth(small * 0.09, small * 0.19, R);
       // One that's off the map fades in on the way down to it, and out on the way up.
@@ -296,7 +314,7 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
           el.style.visibility = o > 0.3 ? 'visible' : 'hidden';
         }
       });
-      spheres.push(...back, { x: s.x, y: s.y, r: R, lx: -p.x, ly: -p.y, surface: W.surface, colours: W.colours, spin: E.time * (0.05 + 0.012 * (i % 4)) + i * 1.7, lit, settle, ground, ring: W.ring, seed: i, alpha: there }, ...front);
+      spheres.push(...back, { x: s.x, y: s.y, r: R, lx, ly, surface: W.surface, colours: W.colours, spin: E.time * (0.05 + 0.012 * (i % 4)) + i * 1.7, lit, settle, ground, ring: W.ring, seed: i, alpha: there }, ...front);
 
       const hit = els.current.get(`hit:${b.key}`);
       if (hit) {
@@ -432,7 +450,7 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
     E.gl?.resize(size.w, size.h);
     // A flight is for the window it started in: land or come home at once.
     if (E.fly) E.fly.t = 1;
-    if (live.current.place) for (const s of live.current.spots) E.pos.set(s.key, { ...s, u: E.pos.get(s.key)?.u ?? 0.5 });
+    if (live.current.place) for (const s of live.current.spots) E.pos.set(s.key, { ...s, u: E.pos.get(s.key)?.u ?? 0.5, on: 0 });
     wake();
   }, [E, size, wake]);
   // Anything the picture is made from changed.
@@ -470,7 +488,7 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
     if (from === place) return;
     setLanded(false);
     const s = place ? at(place) ?? live.current.spots.find((x) => x.key === place) ?? null : null;
-    if (place && s && !E.pos.has(place)) E.pos.set(place, { ...s, u: 0.5 });
+    if (place && s && !E.pos.has(place)) E.pos.set(place, { ...s, u: 0.5, on: 0 });
     const to = s ? landing(s, E.w, E.h) : { ...OVERVIEW };
     E.tug = 0;
     E.drag = null;
@@ -484,7 +502,8 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
       setLanded(!!place);
     } else {
       const f = flight(E.cam, to, E.w);
-      E.fly = { at: f.at, ms: flightMs(f.length), t: 0, to: place };
+      const ease = E.fly ? 3 : Math.abs(E.goal.z / E.cam.z - 1) > 0.03 ? 2 : 0;
+      E.fly = { at: f.at, ms: flightMs(f.length), t: 0, to: place, ease };
     }
     wake();
     // Back on the map, the keyboard is on the body you came from.
@@ -568,12 +587,17 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
       const t = e.target as Element;
       if (t.closest('.popover, .ctx-menu, .drawer, .scrim')) return;
       const dy = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 300 : 1);
+      const when = performance.now();
+      const quiet = when - E.wheelAt > 160;
+      E.wheelAt = when;
+      if (E.fly) E.coast = true;
+      else if (quiet) E.coast = false;
       if (!live.current.place) {
         e.preventDefault();
-        if (E.fly) return;
+        if (E.fly || E.coast) return;
         return zoomAt(Math.exp(Math.min(0.4, Math.max(-0.4, -dy * (e.ctrlKey ? 0.011 : 0.0021)))), { x: e.clientX, y: e.clientY });
       }
-      if (E.fly || !live.current.landed) return;
+      if (E.fly || E.coast || !live.current.landed) return;
       // Two fingers pinching on a trackpad come as small steps with Ctrl. A mouse's Ctrl and wheel stay the browser's zoom.
       const pinch = e.ctrlKey && Math.abs(e.deltaY) < 40;
       if (e.ctrlKey && !pinch) return;
@@ -600,6 +624,56 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------- a finger pulling down, on a phone ----------
+
+  useEffect(() => {
+    if (!narrow) return;
+    const el = root.current!;
+    let from: { x: number; y: number } | null = null;
+    let pulling = false;
+    const start = (e: TouchEvent) => {
+      pulling = false;
+      from = null;
+      const t = e.target as Element;
+      if (e.touches.length !== 1 || !live.current.landed || live.current.covered || window.scrollY > 0 || typing(t) || t.closest('.ctx-menu, .popover, [role="dialog"], [draggable="true"], input')) return;
+      for (let x: Element | null = t; x && x !== el; x = x.parentElement) if (x.scrollTop > 0) return;
+      from = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
+    const move = (e: TouchEvent) => {
+      if (!from || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - from.x;
+      const dy = e.touches[0].clientY - from.y;
+      if (!pulling) {
+        if (Math.hypot(dx, dy) < 8) return;
+        // Down, from the top, and nothing else: any other way it's the page's.
+        if (dy < Math.abs(dx) * 1.5 || !e.cancelable) return void (from = null);
+        pulling = E.held = true;
+      }
+      e.preventDefault();
+      E.tugAt = performance.now();
+      E.tug = Math.max(0, Math.min(TUG, (dy - 8) * 2.6));
+      wake();
+    };
+    const end = () => {
+      const off = pulling && E.tug >= TUG * 0.8;
+      from = null;
+      pulling = E.held = false;
+      E.tugAt = 0;
+      if (off && live.current.place) go(null);
+      else wake();
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
+  }, [narrow]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- the pointer ----------
 
@@ -703,7 +777,6 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
   // ---------- the page ----------
 
   const here = place && worldOf(place);
-  const pullOf = (p: Place) => bodies.find((b) => b.key === p)?.pull;
   const row = acrossTheSky(spots);
   const tall = Math.max(1, ...spots.map((s) => Math.abs(s.y)));
   const dialR = star + 13;
@@ -725,6 +798,48 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
     );
   };
 
+  const dialMenu = (e: DialEvent) =>
+    menuProps(
+      () => [
+        { label: 'Fly to Calendar', icon: worldOf('today').icon, onSelect: () => go('today') },
+        { label: 'Copy', icon: 'ph-copy', onSelect: () => copyText(`${hm(e.start)} to ${hm(e.end)} ${e.name}`) },
+      ],
+      e.name,
+    );
+  // Said again only when what needs you changes, not as its minutes count down.
+  const near = place ? '' : bodies.filter((b) => tierOf(b.pull.u) === 'near').map((b) => worldOf(b.key).name).join(', ');
+
+  /** The other bodies: in the sky over the one you're on, or, on a phone, at the foot of its page, with their names. */
+  const others = (
+    <nav className="ob-sky" aria-label="Other places">
+      {row.map((s) => {
+        const W = worldOf(s.key);
+        const b = bodies.find((x) => x.key === s.key);
+        if (!b || (narrow && s.key === shown)) return null;
+        const p = b.pull;
+        return (
+          <button
+            key={s.key}
+            className="ob-dot"
+            data-tier={tierOf(p.u)}
+            data-warn={p.warn ? '' : undefined}
+            aria-current={s.key === place ? 'page' : undefined}
+            aria-label={`${W.name}. ${p.line}`}
+            onClick={() => go(s.key)}
+            style={{ '--a': W.colours[0], '--b': W.colours[1], '--air': W.colours[2], '--d': `${Math.round(9 + p.u * 11)}px`, '--y': `${((s.y / tall) * 8).toFixed(1)}px` } as CSSProperties}
+            {...bodyMenu(b)}
+          >
+            <i aria-hidden="true" />
+            <span className="ob-dot-tip" aria-hidden="true">
+              <b>{W.name}</b>
+              {narrow ? null : p.line}
+            </span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+
   return (
     <div
       ref={root}
@@ -737,7 +852,7 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
     >
       <canvas ref={canvas} className="ob-canvas" aria-hidden="true" />
 
-      <nav ref={map} className="ob-map" aria-label="Map" inert={!!place} onPointerDown={onDown}>
+      <nav ref={map} className="ob-map" aria-label="Map" inert={!!place} onPointerDown={onDown} onDoubleClick={(e) => e.target === e.currentTarget && zoomAt(e.shiftKey ? 1 / 2.2 : 2.2, { x: e.clientX, y: e.clientY })}>
         {/* Those that need you first, so Tab goes to them in that order. */}
         {bodies.filter((b) => !b.hidden).sort((a, b) => b.pull.u - a.pull.u).map((b) => {
           const W = worldOf(b.key);
@@ -745,7 +860,7 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
           const hover = { onPointerEnter: () => ((E.hover = b.key), wake()), onPointerLeave: () => E.hover === b.key && ((E.hover = null), wake()) };
           return (
             <div key={b.key} className="ob-body" data-body={b.key} data-tier={tierOf(b.pull.u)} data-warn={b.pull.warn ? '' : undefined} {...hover} style={{ '--a': W.colours[0], '--b': W.colours[1], '--air': W.colours[2] } as CSSProperties}>
-              <button ref={keep(`hit:${b.key}`)} className="ob-hit" aria-label={`${W.name}. ${b.pull.line}`} onClick={tap(() => go(b.key))} onFocus={() => ((E.hover = b.key), wake())} onBlur={() => E.hover === b.key && ((E.hover = null), wake())} {...menu} />
+              <button ref={keep(`hit:${b.key}`)} className="ob-hit" aria-label={`${W.name}. ${b.pull.line}`} onClick={tap(() => go(b.key))} onFocus={(e) => e.currentTarget.matches(':focus-visible') && ((E.hover = b.key), wake())} onBlur={() => E.hover === b.key && ((E.hover = null), wake())} {...menu} />
               <div ref={keep(`label:${b.key}`)} className="ob-label" aria-hidden="true" onClick={tap(() => go(b.key))} {...menu}>
                 <b>{W.name}</b>
                 <span>{b.pull.line}</span>
@@ -769,7 +884,7 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
             <line key={k} y1={-dialR - 3} y2={-dialR - (k % 6 ? 5.5 : 9)} transform={`rotate(${hourAngle(k)})`} className={k % 6 ? 'ob-dial-tick' : 'ob-dial-tick six'} />
           ))}
           {events.map((e) => (
-            <path key={e.id} d={dialArc(hours(e.start), Math.max(hours(e.start) + 0.2, hours(e.end)), dialR)} className={'ob-dial-event' + (e.end <= now ? ' past' : '')} style={{ stroke: e.color }}>
+            <path key={e.id} d={dialArc(hours(e.start), Math.max(hours(e.start) + 0.2, hours(e.end)), dialR)} className={'ob-dial-event' + (e.end <= now ? ' past' : '')} style={{ stroke: e.color }} onClick={() => go('today')} {...(dialMenu(e) as object)}>
               <title>{`${hm(e.start)} to ${hm(e.end)} ${e.name}`}</title>
             </path>
           ))}
@@ -782,39 +897,14 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
 
       {here && (
         <div ref={strip} className="ob-strip">
-          <button className="ob-home" title="Back to the map (Esc, or scroll up at the top)" aria-label="Back to the map" onClick={() => go(null)}>
+          <button className="ob-home" title="Back to the map (Esc, or scroll up past the top)" aria-label="Back to the map" onClick={() => go(null)}>
             <i aria-hidden="true" />
             <span>Map</span>
           </button>
           <h1 ref={title} tabIndex={-1} className="ob-here">
             {here.name}
           </h1>
-          <nav className="ob-sky" aria-label="Other places">
-            {row.map((s) => {
-              const W = worldOf(s.key);
-              const b = bodies.find((x) => x.key === s.key)!;
-              const p = pullOf(s.key)!;
-              return (
-                <button
-                  key={s.key}
-                  className="ob-dot"
-                  data-tier={tierOf(p.u)}
-                  data-warn={p.warn ? '' : undefined}
-                  aria-current={s.key === place ? 'page' : undefined}
-                  aria-label={`${W.name}. ${p.line}`}
-                  onClick={() => go(s.key)}
-                  style={{ '--a': W.colours[0], '--b': W.colours[1], '--air': W.colours[2], '--d': `${Math.round(9 + p.u * 11)}px`, '--y': `${((s.y / tall) * 8).toFixed(1)}px` } as CSSProperties}
-                  {...bodyMenu(b)}
-                >
-                  <i aria-hidden="true" />
-                  <span className="ob-dot-tip" aria-hidden="true">
-                    <b>{W.name}</b>
-                    {p.line}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
+          {!narrow && others}
         </div>
       )}
 
@@ -822,7 +912,8 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
         <div ref={surface} className="lp-shell ob-surface" inert={place !== shown} style={landed && place === shown ? undefined : { opacity: 0 }}>
           <div className="lp-inner">
             {banner}
-            {node.current}
+            {ground.of === shown && ground.view}
+            {narrow && others}
           </div>
         </div>
       )}
@@ -841,10 +932,10 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
           {landings < 3 && <p className="ob-hint">{narrow ? 'Tap a body to land on it, or pinch to fly. The nearer it is, the sooner it needs you.' : 'Scroll or click to fly in, drag to look around. The nearer it is, the sooner it needs you.'}</p>}
           <span className="ob-zoom">
             <button className="icon-btn md" aria-label="Zoom out" title="Zoom out (−)" onClick={() => zoomBy(1 / 1.6)}>
-              <i className="ph-duotone ph-minus" aria-hidden="true" />
+              <i className="ph-duotone ph-magnifying-glass-minus" aria-hidden="true" />
             </button>
             <button className="icon-btn md" aria-label="Zoom in" title="Zoom in (+)" onClick={() => zoomBy(1.6)}>
-              <i className="ph-duotone ph-plus" aria-hidden="true" />
+              <i className="ph-duotone ph-magnifying-glass-plus" aria-hidden="true" />
             </button>
             <button className="icon-btn md" aria-label="Show the whole map" title="Show the whole map (0)" onClick={() => aim(OVERVIEW)}>
               <i className="ph-duotone ph-corners-out" aria-hidden="true" />
@@ -860,7 +951,7 @@ export function OrbitSpace({ bodies: all, place, onGo, onHide, now, dark, narrow
       )}
       {/* What's needed most, for a screen reader, as it changes. */}
       <p className="ob-sr" role="status">
-        {!place && bodies.filter((b) => tierOf(b.pull.u) === 'near').map((b) => `${worldOf(b.key).name}: ${b.pull.line}`).join('. ')}
+        {near && `Needs you: ${near}`}
       </p>
     </div>
   );

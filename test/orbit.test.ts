@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFS } from '../shared/defaults';
 import { emptyLearn } from '../shared/learn';
@@ -126,6 +127,21 @@ describe('the dial and the ground', () => {
   });
   it('gives plain hex, which the terminal needs', () => {
     for (const w of WORLDS) for (const dark of [true, false]) for (const v of Object.values(groundTokens(w.key, dark))) expect(v).toMatch(/^#[0-9a-f]{6}$/);
+  });
+  it('keeps the quietest words and the warnings readable on every ground (4.5 to 1)', () => {
+    const css = fs.readFileSync(new URL('../web/src/orbit.css', import.meta.url), 'utf8');
+    // The light colours come first in the file, then the dark ones.
+    const of = (name: string) => [...css.matchAll(new RegExp(`${name}: (#[0-9a-f]{6});`, 'g'))].map((m) => m[1]);
+    const light = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+    for (const name of ['--t3', '--wn']) {
+      expect(of(name)).toHaveLength(2);
+      for (const [i, dark] of [false, true].entries())
+        for (const w of WORLDS) for (const [token, g] of Object.entries(groundTokens(w.key, dark))) if (token !== '--rz') expect(contrast(of(name)[i], g), `${name} on ${w.key} ${token} ${dark ? 'dark' : 'light'}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

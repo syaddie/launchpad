@@ -758,7 +758,7 @@ export function App({ cached }: { cached: AppState | null }) {
   );
 
   const topBar = (
-    <TopBar data={data} now={now} title={view === 'home' ? undefined : VIEWS.find((v) => v.key === view)?.name} subline={subline} search={search} onSearch={setSearch} searchRef={searchRef} smokesToday={smokesToday} onLogSmoke={logSmoke} onOpenTraining={() => setView('training')} onOpenLearn={() => setView('learn')} lost={!!serverIssue} waiting={waiting} lead={orbit ? <OrbitLead lines={[nextUp, ...extras]} /> : design === 'mission' && view === 'home' ? <MissionHero data={data} now={now} extras={extras.join(' · ')} /> : undefined} />
+    <TopBar data={data} now={now} title={view === 'home' ? undefined : VIEWS.find((v) => v.key === view)?.name} subline={subline} search={search} onSearch={setSearch} searchRef={searchRef} smokesToday={smokesToday} onLogSmoke={logSmoke} onOpenTraining={() => setView('training')} onOpenLearn={() => setView('learn')} lost={!!serverIssue} waiting={waiting} lead={orbit ? <OrbitLead lines={[[nextUp, 'today'], [extras.join(' · '), 'you']]} onGo={flyTo} /> : design === 'mission' && view === 'home' ? <MissionHero data={data} now={now} extras={extras.join(' · ')} /> : undefined} />
   );
   const banner = <Presence show={!!serverIssue}>{serverIssue && <ServerBanner issue={serverIssue} waiting={waiting} onRetry={() => refresh()} />}</Presence>;
   /** What's at one of the Orbit map's places that isn't a view: the panel the other layouts have on Home. */
