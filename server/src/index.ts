@@ -723,6 +723,26 @@ for (const p of ['/api/shell/*', '/api/files/*', '/api/backup', '/api/backup/*',
   app.use(p, async (c, next) => (foreignOrigin(c.req.header('origin'), c.req.header('host')) ? c.json({ error: 'Cross-site request refused' }, 403) : next()));
 }
 
+/**
+ * Switched off by the owner: anything that moves a file's bytes to or from the browser (upload, download,
+ * zip, preview), and starting new link downloads or torrents. Lists, cancelling and the rest still work.
+ * Delete this block to turn them back on.
+ */
+const OFF: [method: string, path: string][] = [
+  ['POST', '/api/files/upload'],
+  ['POST', '/api/files/upload/*'],
+  ['GET', '/api/files/download'],
+  ['GET', '/api/files/preview'],
+  ['POST', '/api/files/zip'],
+  ['GET', '/api/files/zip/*'],
+  ['POST', '/api/downloads'],
+  ['POST', '/api/torrents'],
+  ['POST', '/api/torrents/file'],
+];
+for (const [method, p] of OFF) {
+  app.on(method, p, (c) => c.json({ error: 'Uploads and downloads are switched off.' }, 403));
+}
+
 app.get('/api/shell', (c) => c.json(shellInfo(accessOn)));
 
 app.post('/api/shell/trust', (c) => {
