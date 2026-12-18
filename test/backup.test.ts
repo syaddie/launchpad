@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_PREFS } from '../shared/defaults';
 import type { Backup } from '../shared/types';
-import { hashFor, viewFromHash } from '../web/src/util';
+import { ARCHIVED_VIEWS, hashFor, viewFromHash } from '../web/src/util';
 import { SHORTCUT_GROUPS } from '../web/src/components/Shortcuts';
 import { VIEWS } from '../web/src/components/Rail';
 
@@ -220,7 +220,8 @@ describe('view in the URL', () => {
   it('reads the view from the hash, home for anything else', () => {
     expect(viewFromHash('#money')).toBe('money');
     expect(viewFromHash('#/learn')).toBe('learn');
-    expect(viewFromHash('#Server')).toBe('server');
+    // Archived (util.ts): its hash opens home instead.
+    expect(viewFromHash('#Server')).toBe(ARCHIVED_VIEWS.has('server') ? 'home' : 'server');
     expect(viewFromHash('')).toBe('home');
     expect(viewFromHash('#home')).toBe('home');
     expect(viewFromHash('#nope')).toBe('home');

@@ -50,7 +50,7 @@ import { markTicks } from './tickMarks';
 import { buzzLaunches } from './buzz';
 import { send } from './outbox';
 import { paletteAsk, paletteItems, paletteSearches, type AskHandlers, type PaletteContext } from './paletteItems';
-import { hm, inboxBadge, inMinutes } from './util';
+import { ARCHIVED_VIEWS, hm, inboxBadge, inMinutes } from './util';
 import { EmptyArt } from './components/mission/EmptyArt';
 
 // The views off the home page load the first time they're opened, so a new tab downloads
@@ -88,8 +88,8 @@ const VIEW_CODE: Partial<Record<ViewKey, { preload: () => Promise<unknown>; read
 };
 
 function preloadViews() {
-  for (const v of [Digest, Inbox, LearnView, CourseDrawer, MoneyView, MusicView, ReviewView, Server, TrainingView, ExerciseDrawer, WorkoutDrawer, You]) v.preload().catch(() => {});
-  loadTerminal().catch(() => {});
+  for (const v of [Digest, Inbox, LearnView, CourseDrawer, MoneyView, MusicView, ReviewView, ...(ARCHIVED_VIEWS.has('server') ? [] : [Server]), TrainingView, ExerciseDrawer, WorkoutDrawer, You]) v.preload().catch(() => {});
+  if (!ARCHIVED_VIEWS.has('server')) loadTerminal().catch(() => {});
 }
 
 type DrawerState = { type: 'settings'; tab?: SettingsTab } | { type: 'exercise'; title: string } | { type: 'workout'; id: string } | { type: 'course'; id: string; item?: string } | null;
@@ -122,6 +122,8 @@ export function App({ cached }: { cached: AppState | null }) {
   const { spot, openSpot, leaveSpot } = useHomeSpot();
   const [view, moveTo] = useHashView(moveView);
   const setView = (v: ViewKey) => {
+    // An archived view (util.ts) is never opened: whatever asked for one gets home.
+    if (ARCHIVED_VIEWS.has(v)) v = 'home';
     // Home, from one of the Orbit map's places on it, is the whole map.
     if (v === 'home') leaveSpot(view === 'home');
     moveTo(v);
@@ -227,7 +229,8 @@ export function App({ cached }: { cached: AppState | null }) {
       moveTo('home');
     } else setView(p);
   };
-  const orbitDown = useSitePower(orbit && !data.prefs.hidden.includes('view:server'));
+  const serverOn = !ARCHIVED_VIEWS.has('server') && !data.prefs.hidden.includes('view:server');
+  const orbitDown = useSitePower(orbit && serverOn);
   const orbitWatches = useWatches(orbit && !data.prefs.hidden.includes('view:music'));
 
   // A right-click menu belongs to the view it was opened in.
@@ -515,7 +518,7 @@ export function App({ cached }: { cached: AppState | null }) {
     const month = ymd(new Date()).slice(0, 7);
     if (!claudeOver || localGet('claudeBudgetWarned') === month) return;
     localSet('claudeBudgetWarned', month);
-    showToast(`Claude has cost about ${fmtUsd(data.claudeSpend ?? 0)} this month, over your ${fmtUsd(data.prefs.claudeBudget ?? 0)} budget.`, { label: 'See usage', run: () => openServerTab('overview') });
+    showToast(`Claude has cost about ${fmtUsd(data.claudeSpend ?? 0)} this month, over your ${fmtUsd(data.prefs.claudeBudget ?? 0)} budget.`, ARCHIVED_VIEWS.has('server') ? undefined : { label: 'See usage', run: () => openServerTab('overview') });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [claudeOver]);
 
@@ -843,7 +846,7 @@ export function App({ cached }: { cached: AppState | null }) {
           <MoneyView key={moneyOpen} money={data.money} now={now} saved={moneySaved} onChange={setMoney} onImport={importMoney} notify={showToast} together={layout !== 'narrow'} bills={data.bills} onDropBill={google.dismissBill} />
         ) : view === 'music' ? (
           <MusicView now={now} notify={showToast} />
-        ) : view === 'server' ? (
+        ) : view === 'server' && !ARCHIVED_VIEWS.has('server') ? (
           <Server data={data} now={now} openTab={serverTab} onOpenSettings={() => setDrawer({ type: 'settings' })} onPinFolders={(pinnedFolders) => setPrefs({ ...data.prefs, pinnedFolders })} onAutoUnpack={(autoUnpack) => setPrefs({ ...data.prefs, autoUnpack })} split={layout !== 'narrow'} />
         ) : place ? (
           <main className={`ob-one ob-${place}`}>{spotPanel}</main>
@@ -922,7 +925,7 @@ export function App({ cached }: { cached: AppState | null }) {
           events={data.google.connected && data.prefs.sources.calendar ? todayAgenda(data, now).todays.map((e) => ({ id: e.id, at: e.s, end: e.e, name: e.title })) : []}
           wx={skyWeather(weatherOn ? data.weather.now?.forecast : null)}
           launch={launches}
-          power={!data.prefs.hidden.includes('view:server')}
+          power={serverOn}
         />
       )}
       {orbit ? (

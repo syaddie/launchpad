@@ -93,7 +93,13 @@ export function fmtBytes(n: number): string {
   return `${n >= 100 || i === 0 ? Math.round(n) : n.toFixed(n >= 10 ? 1 : 2)} ${units[i]}`;
 }
 
-const HASH_VIEWS: ViewKey[] = ['digest', 'inbox', 'you', 'training', 'learn', 'money', 'server', 'review', 'music'];
+/**
+ * Views archived for now: their code stays, but nothing in the app shows them, links to them or opens them
+ * (the rail, the Orbit map, ⌘K, shortcuts, Settings, #links). Take a key out to bring its view back.
+ */
+export const ARCHIVED_VIEWS: ReadonlySet<ViewKey> = new Set<ViewKey>(['server']);
+
+const HASH_VIEWS = (['digest', 'inbox', 'you', 'training', 'learn', 'money', 'server', 'review', 'music'] as ViewKey[]).filter((v) => !ARCHIVED_VIEWS.has(v));
 
 /** The view a URL's hash names ("#money"); home for none or one that isn't a view, so a new tab opens on home. "#news" is the digest that replaced it. */
 export function viewFromHash(hash: string): ViewKey {
@@ -101,6 +107,9 @@ export function viewFromHash(hash: string): ViewKey {
   const v = named === 'news' ? 'digest' : named;
   return (HASH_VIEWS as string[]).includes(v) ? (v as ViewKey) : 'home';
 }
+
+/** Whether a hash names an archived view ("#server"), so it can be dropped from the address bar. */
+export const namesArchived = (hash: string) => (ARCHIVED_VIEWS as ReadonlySet<string>).has(decodeURIComponent(hash.replace(/^#\/?/, '')).toLowerCase());
 
 /** The hash for a view: none for home, so "/" stays the plain new-tab page. */
 export const hashFor = (v: ViewKey) => (v === 'home' ? '' : '#' + v);

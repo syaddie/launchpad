@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import type { ViewKey } from '../../../shared/types';
 import { useActiveTabInView } from '../hooks/useActiveTabInView';
 import { useGlide, Readout } from './Motion';
-import { hashFor } from '../util';
+import { ARCHIVED_VIEWS, hashFor } from '../util';
 import { menuProps } from './ContextMenu';
 
-export const VIEWS: { key: ViewKey; name: string; icon: string; letter: string }[] = [
+export const VIEWS: { key: ViewKey; name: string; icon: string; letter: string }[] = ([
   { key: 'home', name: 'Home', icon: 'ph-house', letter: 'H' },
   { key: 'digest', name: 'Digest', icon: 'ph-lightbulb', letter: 'D' },
   { key: 'inbox', name: 'Inbox', icon: 'ph-envelope-simple', letter: 'I' },
@@ -17,7 +17,7 @@ export const VIEWS: { key: ViewKey; name: string; icon: string; letter: string }
   { key: 'review', name: 'Review', icon: 'ph-calendar-check', letter: 'R' },
   // Last, so the others keep their places.
   { key: 'music', name: 'Music', icon: 'ph-music-notes', letter: 'U' },
-];
+] as { key: ViewKey; name: string; icon: string; letter: string }[]).filter((v) => !ARCHIVED_VIEWS.has(v.key));
 
 /** The view switcher down the left edge (across the top on a phone). Hidden views stay reachable from ⌘K.
  * The designs restyle it: Mission's floating strip and dock, Vista's floating rail, Focus's sidebar, Poster's bar. */

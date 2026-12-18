@@ -6,6 +6,7 @@
 // Positions are in pixels from the star as the whole map fits the window (the camera's z is 1 there), y going down.
 
 import type { ViewKey } from '../../shared/types';
+import { ARCHIVED_VIEWS } from './util';
 
 /** Somewhere to land: the views, and the three things the other layouts keep on Home. */
 export type Place = 'today' | 'notes' | 'photos' | Exclude<ViewKey, 'home'>;
@@ -28,7 +29,7 @@ export interface World {
   ring?: boolean;
 }
 
-export const WORLDS: World[] = [
+export const WORLDS: World[] = ([
   { key: 'today', name: 'Calendar', icon: 'ph-calendar-blank', at: 200, surface: 'ocean', colours: ['#2f74a8', '#cdb88b', '#bfe0f2'], ground: ['#0f1a24', '#e6eef4'], hide: 'panel:today' },
   { key: 'notes', name: 'Notepad', icon: 'ph-notebook', at: 230, surface: 'ruled', colours: ['#dccfae', '#9c8a63', '#f3ead3'], ground: ['#1c1a14', '#f4f0e5'], hide: 'panel:notes' },
   { key: 'inbox', name: 'Inbox', icon: 'ph-envelope-simple', at: 262, surface: 'ice', colours: ['#c3d9e0', '#6d95a6', '#e9f6fa'], ground: ['#121b20', '#e9f1f3'], hide: 'view:inbox' },
@@ -41,7 +42,7 @@ export const WORLDS: World[] = [
   { key: 'you', name: 'You', icon: 'ph-heart', at: 108, surface: 'marble', colours: ['#dd7a68', '#a2404a', '#ffcdba'], ground: ['#1f1315', '#f8ebe9'], hide: 'view:you' },
   { key: 'learn', name: 'Learn', icon: 'ph-graduation-cap', at: 140, surface: 'ocean', colours: ['#2f8375', '#a9c9a0', '#b3ead6'], ground: ['#0d1b19', '#e5f1ed'], hide: 'view:learn' },
   { key: 'music', name: 'Music', icon: 'ph-music-notes', at: 170, surface: 'grooves', colours: ['#5b66c4', '#2c3179', '#c8c4ff'], ground: ['#131428', '#ececf7'], hide: 'view:music' },
-];
+] as World[]).filter((w) => !ARCHIVED_VIEWS.has(w.key as ViewKey));
 
 export const worldOf = (p: Place): World => WORLDS.find((w) => w.key === p)!;
 
