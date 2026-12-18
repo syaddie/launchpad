@@ -12,7 +12,7 @@ import { pickAir, pickOutlook, pickRain, pickUv } from '../server/src/weather';
 import { arrangeColumns, focusOrder, focusTab, gridLayout, narrowOrder, type Area } from '../web/src/layout';
 import { slowTests } from '../web/src/components/Server';
 import { searchRows } from '../web/src/components/TopBar';
-import { hashFor, niceMax, psiBand, uvBand, viewFromHash } from '../web/src/util';
+import { ARCHIVED_VIEWS, hashFor, niceMax, psiBand, uvBand, viewFromHash } from '../web/src/util';
 
 const tue = new Date(2026, 9, 27); // Tue 27 Oct 2026
 const cd = (p: Partial<Countdown>): Countdown => ({ id: 'x', title: 'X', date: '2026-11-19', yearly: false, createdAt: '2026-10-01T00:00:00+08:00', ...p });
@@ -268,7 +268,8 @@ describe('view hash routing', () => {
     expect(viewFromHash('#')).toBe('home');
     expect(viewFromHash('#money')).toBe('money');
     expect(viewFromHash('#/training')).toBe('training');
-    expect(viewFromHash('#SERVER')).toBe('server');
+    // Archived (util.ts): its hash opens home instead.
+    expect(viewFromHash('#SERVER')).toBe(ARCHIVED_VIEWS.has('server') ? 'home' : 'server');
     expect(viewFromHash('#unknown')).toBe('home');
     expect(hashFor('home')).toBe('');
     expect(hashFor('money')).toBe('#money');

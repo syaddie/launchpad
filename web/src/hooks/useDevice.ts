@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import type { ViewKey } from '../../../shared/types';
 import type { Layout } from '../layout';
 import { nextSunChange, sunDown } from '../theme';
-import { hashFor, viewFromHash } from '../util';
+import { hashFor, namesArchived, viewFromHash } from '../util';
 
 /** The time, ticking on the minute. */
 export function useMinuteNow(): Date {
@@ -103,7 +103,8 @@ export function useHashView(move: (from: ViewKey, to: ViewKey, apply: () => void
   // twice: Back fires both popstate and hashchange.
   const heading = useRef<ViewKey | null>(null);
   useEffect(() => {
-    if (viewFromHash(location.hash) !== view) history.pushState(null, '', hashFor(view) || location.pathname + location.search);
+    if (namesArchived(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    else if (viewFromHash(location.hash) !== view) history.pushState(null, '', hashFor(view) || location.pathname + location.search);
   }, [view]);
   const moveTo = useCallback((to: ViewKey, animate = true) => {
     if (to === heading.current || (heading.current === null && to === current.current)) return;
@@ -116,7 +117,10 @@ export function useHashView(move: (from: ViewKey, to: ViewKey, apply: () => void
     else apply();
   }, []);
   useEffect(() => {
-    const onNav = (e: Event) => moveTo(viewFromHash(location.hash), !(e as Event & { hasUAVisualTransition?: boolean }).hasUAVisualTransition);
+    const onNav = (e: Event) => {
+      if (namesArchived(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+      moveTo(viewFromHash(location.hash), !(e as Event & { hasUAVisualTransition?: boolean }).hasUAVisualTransition);
+    };
     window.addEventListener('popstate', onNav);
     window.addEventListener('hashchange', onNav);
     return () => {

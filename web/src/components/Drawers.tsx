@@ -9,7 +9,7 @@ import { api, BACKUP_URL, DB_BACKUP_URL, snapshotUrl, ZIP_BACKUP_URL } from '../
 import { PhotoSettings } from './Photos';
 import { AlertSettings } from './AlertSettings';
 import { HomeArrangement } from './HomeArrangement';
-import { ago, fmtStamp, hm } from '../util';
+import { ARCHIVED_VIEWS, ago, fmtStamp, hm } from '../util';
 import { Glide } from './Motion';
 import { Vehicle } from './mission/Mark';
 import { buzz, canVibrate, setVibrateOn, vibrateOn } from '../buzz';
@@ -359,7 +359,7 @@ export function SettingsDrawer({ data, now, dark, onPrefs, onConnect, onDisconne
           {(p.claudeBudget ?? 0) > 0 && (data.claudeSpend ?? 0) > (p.claudeBudget ?? 0)
             ? <b style={{ color: 'var(--wn)', fontWeight: 600 }}>That’s over the budget. </b>
             : null}
-          Server › Claude usage has the breakdown; going over shows a warning there and on the next new tab. Leave it empty for no budget.
+          {ARCHIVED_VIEWS.has('server') ? 'Going over shows a warning on the next new tab.' : 'Server › Claude usage has the breakdown; going over shows a warning there and on the next new tab.'} Leave it empty for no budget.
         </div>
       </div>
 
@@ -680,7 +680,7 @@ export const PANEL_ROWS: { section: string; hint?: string; rows: { key: string; 
       { key: 'view:training', name: 'Training', meta: 'Workouts from your Hevy export' },
       { key: 'view:learn', name: 'Learn', meta: 'Courses, what’s due, grades and study time' },
       { key: 'view:money', name: 'Money', meta: 'Money in and out, month by month, a wishlist and what you’re owed' },
-      { key: 'view:server', name: 'Server', meta: 'Health, internet speed, services' },
+      ...(ARCHIVED_VIEWS.has('server') ? [] : [{ key: 'view:server', name: 'Server', meta: 'Health, internet speed, services' }]),
       { key: 'view:review', name: 'Review', meta: 'Your week across everything, with Claude’s recap' },
       { key: 'view:music', name: 'Music', meta: 'Free busking slots at your NAC locations' },
     ],
@@ -826,6 +826,7 @@ function TrackerSettings({ prefs, onPrefs }: { prefs: Prefs; onPrefs: (p: Prefs)
         <NumberField label="Gym fee" value={prefs.gymMonthly} min={0} max={10000} decimals={2} suffix="dollars a month for the gym" onSave={(n) => onPrefs({ ...prefs, gymMonthly: n })} />
         <div className="meta">Training › This week shows what each session cost this month. Leave it empty to hide it.</div>
       </div>
+      {!ARCHIVED_VIEWS.has('server') && (
       <div className="drawer-section">
         <div className="drawer-label">Internet speed test</div>
         <div className="segmented">
@@ -839,6 +840,7 @@ function TrackerSettings({ prefs, onPrefs }: { prefs: Prefs; onPrefs: (p: Prefs)
         <div className="meta">How often the server tests its connection, against Cloudflare. Each test moves about 130 MB.</div>
         <NumberField label="Plan speed" value={prefs.speedPlanMbps} min={0} max={100000} suffix="Mbps plan, shown as a line on the chart" onSave={(n) => onPrefs({ ...prefs, speedPlanMbps: n })} />
       </div>
+      )}
     </>
   );
 }

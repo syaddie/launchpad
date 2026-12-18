@@ -12,7 +12,7 @@ import { DESIGNS, PANEL_ROWS } from './components/Drawers';
 import type { PaletteAsk, PaletteItem } from './components/Palette';
 import { VIEWS } from './components/Rail';
 import type { ServerTab } from './components/Server';
-import { host, newId } from './util';
+import { ARCHIVED_VIEWS, host, newId } from './util';
 
 export interface PaletteContext {
   data: AppState;
@@ -95,11 +95,15 @@ export function paletteItems(c: PaletteContext): PaletteItem[] {
     ...(hasCourses
       ? [{ id: 'a:work', group: 'Actions', label: 'Add a deliverable', icon: 'ph-exam', words: 'assignment homework quiz exam due learn', run: c.addWork }]
       : []),
-    { id: 'a:speed', group: 'Actions', label: 'Run a speed test', icon: 'ph-gauge', words: 'internet', run: c.runSpeedTest },
-    { id: 'a:terminal', group: 'Actions', label: 'Open the server terminal', icon: 'ph-terminal-window', words: 'shell ssh console command line', run: () => c.openServerTab('terminal') },
-    { id: 'a:files', group: 'Actions', label: 'Browse the server’s files', icon: 'ph-folder-simple', words: 'file explorer sftp upload download folders', run: () => c.openServerTab('files') },
-    { id: 'a:minecraft', group: 'Actions', label: 'Open the Minecraft console', icon: 'ph-cube', words: 'minecraft server console rcon players tmux screen game', run: () => c.openServerTab('minecraft') },
-    { id: 'a:downloads', group: 'Actions', label: 'Download to the server', icon: 'ph-download-simple', words: 'download link url wget curl torrent magnet qbittorrent instagram ig insta reel post profile photos videos instaloader', run: () => c.openServerTab('downloads') },
+    ...(ARCHIVED_VIEWS.has('server')
+      ? []
+      : [
+          { id: 'a:speed', group: 'Actions', label: 'Run a speed test', icon: 'ph-gauge', words: 'internet', run: c.runSpeedTest },
+          { id: 'a:terminal', group: 'Actions', label: 'Open the server terminal', icon: 'ph-terminal-window', words: 'shell ssh console command line', run: () => c.openServerTab('terminal') },
+          { id: 'a:files', group: 'Actions', label: 'Browse the server’s files', icon: 'ph-folder-simple', words: 'file explorer sftp upload download folders', run: () => c.openServerTab('files') },
+          { id: 'a:minecraft', group: 'Actions', label: 'Open the Minecraft console', icon: 'ph-cube', words: 'minecraft server console rcon players tmux screen game', run: () => c.openServerTab('minecraft') },
+          { id: 'a:downloads', group: 'Actions', label: 'Download to the server', icon: 'ph-download-simple', words: 'download link url wget curl torrent magnet qbittorrent instagram ig insta reel post profile photos videos instaloader', run: () => c.openServerTab('downloads') },
+        ]),
     ...(c.openAddEvent && eventsOn(data)
       ? [{ id: 'a:event', group: 'Actions', label: 'Add a calendar event', icon: 'ph-calendar-plus', words: 'google calendar meeting appointment schedule', sub: 'Or type “event”, then what and when', run: c.openAddEvent }]
       : []),

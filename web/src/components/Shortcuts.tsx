@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { VIEWS } from './Rail';
+import { ARCHIVED_VIEWS } from '../util';
 
 type Row = { keys: string[][]; what: string };
 
@@ -50,14 +51,18 @@ export const SHORTCUT_GROUPS: { title: string; rows: Row[] }[] = [
       { keys: [['Esc']], what: 'Leave the cell' },
     ],
   },
-  {
-    title: 'Server',
-    rows: [
-      { keys: [['⌘', 'S'], ['Ctrl', 'S']], what: 'Save the file being edited' },
-      { keys: [['Ctrl', 'Shift', 'C']], what: 'Terminal: copy the selection' },
-      { keys: [['Ctrl', 'Shift', 'V']], what: 'Terminal: paste' },
-    ],
-  },
+  ...(ARCHIVED_VIEWS.has('server')
+    ? []
+    : [
+        {
+          title: 'Server',
+          rows: [
+            { keys: [['⌘', 'S'], ['Ctrl', 'S']], what: 'Save the file being edited' },
+            { keys: [['Ctrl', 'Shift', 'C']], what: 'Terminal: copy the selection' },
+            { keys: [['Ctrl', 'Shift', 'V']], what: 'Terminal: paste' },
+          ],
+        },
+      ]),
 ];
 
 /** A row's keys: "G then H", "⌘ K or Ctrl K", "1 – 9" for a range. */

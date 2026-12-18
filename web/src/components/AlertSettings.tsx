@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { DEFAULT_PREFS } from '../../../shared/defaults';
 import type { AlertKind, AlertRecord, AlertsInfo, Prefs } from '../../../shared/types';
 import { api } from '../api';
-import { ago } from '../util';
+import { ARCHIVED_VIEWS, ago } from '../util';
 
 /** The switches shown. */
 const KINDS: { key: AlertKind; name: string; meta: string }[] = [
-  { key: 'health', name: 'Health warnings', meta: 'The database, daily copies, Drive and syncs, as on the Server view' },
+  { key: 'health', name: 'Health warnings', meta: 'The database, daily copies, Drive and syncs' },
   { key: 'containers', name: 'Containers', meta: 'One that stops, turns unhealthy or keeps restarting' },
   { key: 'disks', name: 'Disks', meta: 'The disk Launchpad’s data is on 90% full, or SMART saying a disk is failing' },
   { key: 'minecraft', name: 'Minecraft', meta: 'A saved server that crashes, and when Launchpad gives up restarting one' },
@@ -169,7 +169,7 @@ export function AlertSettings({ prefs, onPrefs, now }: { prefs: Prefs; onPrefs: 
         <div className="split" style={{ paddingBottom: 6 }}>
           <span className="drawer-label">What to alert on</span>
         </div>
-        {KINDS.map((k) => (
+        {KINDS.filter((k) => k.key !== 'minecraft' || !ARCHIVED_VIEWS.has('server')).map((k) => (
           <div key={k.key} className="setting-row">
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', opacity: on[k.key] ? 1 : 0.55 }}>
               <span style={{ fontSize: 14 }}>{k.name}</span>
